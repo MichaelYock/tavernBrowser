@@ -70,22 +70,17 @@ window.DATA = {
 
   "methods": [
     { "id": "question", "name": "Question Source", "desc": "Threat, location, numbers, or timing — 2 questions.", "timeCost": 0, "resourceCost": 0, "weights": { "truth": 0.50, "distortion": 0.30, "noise": 0.20 }, "focus": ["threat", "location", "numbers", "timing"], "needsSource": true, "maxUses": 2 },
-    { "id": "bestiary", "name": "Bestiary", "desc": "Requires a locked-in threat. Reveals the weakness and the timing — once per rumor.", "timeCost": 0, "resourceCost": 0, "weights": { "truth": 0.70, "distortion": 0.20, "noise": 0.10 }, "focus": ["weakness", "timing"], "gives": ["weakness", "timing"], "needsThreatLock": true, "maxUses": 1 },
+    { "id": "bestiary", "name": "Bestiary", "desc": "Requires a locked-in threat. Reveals the weakness and the timing — once per rumor.", "timeCost": 0, "resourceCost": 0, "weights": { "truth": 0.70, "distortion": 0.20, "noise": 0.10 }, "wrongThreatWeights": { "truth": 0.25, "distortion": 0.45, "noise": 0.30 }, "focus": ["weakness", "timing"], "gives": ["weakness", "timing"], "needsThreatLock": true, "maxUses": 1 },
     { "id": "weathervane", "name": "Weathervane", "desc": "Read the omens in the shifting wind. Location only.", "timeCost": 1, "resourceCost": 0, "weights": { "truth": 0.90, "distortion": 0.07, "noise": 0.03 }, "focus": ["location"], "always": true },
     { "id": "scrying", "name": "Scrying Dish", "desc": "Requires a locked-in location. Threat, numbers, or timing.", "timeCost": 1, "resourceCost": 2, "weights": { "truth": 0.70, "distortion": 0.20, "noise": 0.10 }, "focus": ["threat", "numbers", "timing"], "needsLocationLock": true },
-    { "id": "scout", "name": "Send Scout", "desc": "Requires a locked-in location. Send a party to recon — 2g per day of travel.", "timeCost": 2, "resourceCost": 4, "scoutCostPerDay": 2, "weights": { "truth": 0.85, "distortion": 0.10, "noise": 0.05 }, "focus": ["threat", "numbers", "timing"], "needsLocationLock": true }
+    { "id": "scout", "name": "Send Scout", "desc": "Requires a locked-in location. Send a party to recon — costs a party's level in gold per day of travel.", "timeCost": 2, "resourceCost": 4, "weights": { "truth": 0.85, "distortion": 0.10, "noise": 0.05 }, "focus": ["threat", "numbers", "timing"], "needsLocationLock": true }
   ],
 
   "methodUpgrades": {
-    "question": [
-      { "cost": 50, "maxUses": 3, "label": "3 questions per source" },
-      { "cost": 100, "maxUses": 4, "label": "4 questions per source" },
-      { "cost": 200, "truth": 0.10, "label": "Pointed questions (60% reliable)" }
-    ],
     "bestiary": [
-      { "cost": 50, "maxUses": 2, "label": "A second entry (2 per rumor)" },
-      { "cost": 100, "maxUses": 3, "label": "A third entry (3 per rumor)" },
-      { "cost": 200, "truth": 0.10, "label": "A true bestiary (80% reliable)" }
+      { "cost": 50, "truth": 0.05, "label": "Studied notes (75% reliable)" },
+      { "cost": 100, "truth": 0.05, "label": "A true bestiary (80% reliable)" },
+      { "cost": 200, "truth": 0.05, "label": "A master's bestiary (85% reliable)" }
     ],
     "weathervane": [
       { "cost": 50, "truth": 0.05, "label": "Sharper omens (95% location)" },
@@ -100,7 +95,7 @@ window.DATA = {
     "scout": [
       { "cost": 50, "truth": 0.05, "label": "Wiser scouts (90% reliable)" },
       { "cost": 100, "truth": 0.05, "label": "Sharp-eyed scouts (95% reliable)" },
-      { "cost": 200, "scoutCostPerDay": 1, "label": "Cheap passage (1g/day)" }
+      { "cost": 200, "truth": 0.03, "label": "Seasoned scouts (98% reliable)" }
     ]
   },
 
@@ -163,6 +158,8 @@ window.DATA = {
     "brewCost": 10
   },
 
+  "exactNumbers": { "gold": 5, "trust": 5 },
+
   "xp": {
     "levelBase": 25,
     "maxLevel": 10,
@@ -197,8 +194,9 @@ window.DATA = {
       "goldPerDiff": 1,
       "trust": 0,
       "body": "They came back bloodied but alive. '{lead}'{weaknessFrag}{timingFrag}",
-      "numbersRight": "We found the {location} all right. But your intel was short — the {threatPluralLower} hit harder than you claimed. Varic took a bad hit. He'll live, but he's not happy.",
-      "numbersWrong": "Good call on the {location}. But you said {numbers}. There were more. Varic took a bad hit. He'll live, but he's not happy.",
+      "numbersUnder": "Good call on the {location}. But you said {numbersGuess} — there were {numbers}. Varic took a bad hit. He'll live, but he's not happy.",
+      "timingWrong": "They found the {location} all right, and the {threatPluralLower} were there — but not when you said they'd be. The party was caught mid-march, spread thin. Varic took a bad hit. He'll live, but he's not happy.",
+      "weaknessWrong": "They found the {location} and the {threatPluralLower} with them. But the counter you sent them with was no good, and it cost them. Varic took a bad hit. He'll live, but he's not happy.",
       "weaknessFrag": " The {weaknessLower} did its work where it counted.",
       "timingFrag": " Striking at the right hour bought them the edge they needed."
     },

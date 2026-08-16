@@ -31,7 +31,6 @@ const BASE_METHODS = METHODS.map(m => ({
   maxUses: m.maxUses,
   timeCost: m.timeCost,
   resourceCost: m.resourceCost,
-  scoutCostPerDay: m.scoutCostPerDay,
   weights: { ...m.weights }
 }));
 const METHOD_UPGRADES = DATA.methodUpgrades;
@@ -177,8 +176,8 @@ function claimText(gap, value, kind) {
   return pick(lines).replace("{v}", value);
 }
 
-function rollMethod(method) {
-  const w = method.weights;
+function rollMethod(method, weights) {
+  const w = weights || method.weights;
   const total = w.truth + w.distortion + w.noise;
   let r = Math.random() * total;
   if (r < w.truth) return "truth";
@@ -196,10 +195,10 @@ function pickTargetGap(method, rumor) {
   return pick(candidates);
 }
 
-function generateClaim(method, autoCollected, rumor, gapOverride) {
+function generateClaim(method, autoCollected, rumor, gapOverride, weights) {
   rumor = rumor || state.rumor;
   const gap = gapOverride || pickTargetGap(method, rumor);
-  const kind = rollMethod(method);
+  const kind = rollMethod(method, weights);
   let value;
   if (kind === "truth") {
     value = rumor.truth[gap];
@@ -248,7 +247,12 @@ function useInvestigation(methodId) {
   }
 
   if (method.gives) {
-    method.gives.forEach(g => generateClaim(method, false, state.rumor, g));
+    const wrongThreat = method.id === "bestiary" && !!state.rumor.locks.threat && state.rumor.locks.threat !== state.rumor.truth.threat;
+    if (wrongThreat) {
+      log("You flip to the " + state.rumor.locks.threat + " entry and pore over it — the notes are thin and half of it reads like guesswork.");
+    }
+    const w = wrongThreat && method.wrongThreatWeights ? method.wrongThreatWeights : null;
+    method.gives.forEach(g => generateClaim(method, false, state.rumor, g, w));
   } else {
     generateClaim(method);
   }
@@ -308,13 +312,23 @@ function showNextResult() {
   if (!item) return;
   state.gamePhase = "results";
   const { rumor, party, res, text } = item;
+  const numbersMeta = {
+    exact: { label: "correct", cls: "correct" },
+    over: { label: "over (safe)", cls: "correct" },
+    under: { label: "low", cls: "wrong" },
+    unknown: { label: "unknown", cls: "info" }
+  }[res.numbersStatus] || { label: "unknown", cls: "info" };
   const lines = rumor.gaps.map(g => {
+    if (g === "numbers") {
+      return `<div class="resultLine ${numbersMeta.cls}"><span>${gLabel(g)}</span><span class="tag">${numbersMeta.label}</span></div>`;
+    }
     const correct = res.checks[g];
     return `<div class="resultLine ${correct ? "correct" : "wrong"}"><span>${gLabel(g)}</span><span class="tag">${correct ? "correct" : "wrong"}</span></div>`;
   }).join("");
   const bonusLines = [];
   if (res.checks.weakness) bonusLines.push('<div class="resultLine correct"><span>Weakness read</span><span class="tag">correct (+1)</span></div>');
   if (res.checks.timing) bonusLines.push('<div class="resultLine correct"><span>Ambush timing</span><span class="tag">correct (+1)</span></div>');
+  if (text.exactBonus) bonusLines.push('<div class="resultLine correct"><span>Exact count</span><span class="tag">+' + (DATA.exactNumbers ? DATA.exactNumbers.gold : 5) + 'g</span></div>');
   const consLine = res.tier === "wipe"
     ? '<div class="resultLine wrong"><span>☠️ The party is lost</span><span class="tag">removed from roster</span></div>'
     : (res.recover ? `<div class="resultLine info"><span>❤️‍🩹 Recovery</span><span class="tag">${res.recover.days} days — ready Day ${res.recover.readyDay}</span></div>` : "");
@@ -570,12 +584,25 @@ function grantXp(party, amount) {
   return to > from ? { leveled: true, from, to } : { leveled: false };
 }
 
+function numbersStatus(guess, truth) {
+  if (!guess || !truth) return "unknown";
+  const g = NUMBERS_MOD[guess];
+  const t = NUMBERS_MOD[truth];
+  if (g === undefined || t === undefined) return "unknown";
+  return g > t ? "over" : g < t ? "under" : "exact";
+}
+
 function resolveQuest(party, rumor) {
   rumor = rumor || state.rumor;
   const truth = rumor.truth;
   const checks = {};
+  const numSt = numbersStatus(answerFor("numbers", rumor), truth.numbers);
   rumor.gaps.forEach(g => {
-    checks[g] = answerFor(g, rumor) === truth[g];
+    if (g === "numbers") {
+      checks.numbers = numSt === "exact" || numSt === "over";
+    } else {
+      checks[g] = answerFor(g, rumor) === truth[g];
+    }
   });
   const difficulty = rumorDifficulty(truth.threat, truth.numbers, state.day);
   const levelGap = party.level - difficulty;
@@ -606,7 +633,12 @@ function resolveQuest(party, rumor) {
   else if (tier === "angry") xp = Math.round(xp * 0.4);
   else if (tier === "misfire" || tier === "wipe") xp = 0;
 
-  return { tier, checks, difficulty, levelGap, xp, party, rumor };
+  return {
+    tier, checks, difficulty, levelGap, xp, party, rumor,
+    numbersStatus: numSt,
+    numbersExact: numSt === "exact",
+    numbersUnder: numSt === "under"
+  };
 }
 
 function interp(tpl, ctx) {
@@ -631,7 +663,11 @@ function outcomeText(res) {
     weaknessLower: truth.weakness.toLowerCase()
   };
   if (res.tier === "partial") {
-    const leadTpl = res.checks.numbers ? rec.numbersRight : rec.numbersWrong;
+    const guess = answerFor("numbers", rumor);
+    ctx.numbersGuess = guess ? guess : "nothing reliable";
+    const leadTpl = res.numbersUnder
+      ? rec.numbersUnder
+      : (!res.checks.timing ? rec.timingWrong : rec.weaknessWrong);
     ctx.lead = interp(leadTpl, ctx);
     ctx.weaknessFrag = res.checks.weakness ? interp(rec.weaknessFrag, ctx) : "";
     ctx.timingFrag = res.checks.timing ? interp(rec.timingFrag, ctx) : "";
@@ -642,12 +678,14 @@ function outcomeText(res) {
     const loc = answerFor("location", rumor);
     ctx.locationGuess = loc ? "the " + loc : "the spot you marked";
   }
+  const exactBonus = res.tier === "perfect" && res.numbersExact ? DATA.exactNumbers : null;
   return {
     title: rec.title,
     body: interp(rec.body, ctx),
     tone: rec.tone,
-    gold: rec.goldBase + rec.goldPerDiff * res.difficulty,
-    trust: rec.trust
+    gold: rec.goldBase + rec.goldPerDiff * res.difficulty + (exactBonus ? exactBonus.gold : 0),
+    trust: rec.trust + (exactBonus ? exactBonus.trust : 0),
+    exactBonus: !!exactBonus
   };
 }
 
@@ -834,7 +872,6 @@ function buyUpgrade(methodId) {
   const method = METHODS.find(m => m.id === methodId);
   if (up.maxUses) method.maxUses = up.maxUses;
   if (up.resourceCost !== undefined) method.resourceCost = up.resourceCost;
-  if (up.scoutCostPerDay !== undefined) method.scoutCostPerDay = up.scoutCostPerDay;
   if (up.truth) {
     const before = method.weights.truth;
     method.weights.truth += up.truth;
@@ -854,17 +891,18 @@ function resetMethods() {
     m.maxUses = base.maxUses;
     m.timeCost = base.timeCost;
     m.resourceCost = base.resourceCost;
-    if (base.scoutCostPerDay !== undefined) m.scoutCostPerDay = base.scoutCostPerDay;
     m.weights.truth = base.weights.truth;
     m.weights.distortion = base.weights.distortion;
     m.weights.noise = base.weights.noise;
   });
 }
 
-function scoutCostFor(rumor) {
+function scoutCostFor(rumor, party) {
   if (!rumor) return 0;
-  const m = METHODS.find(x => x.id === "scout");
-  return travelTimeFor(rumor) * (m.scoutCostPerDay || 2);
+  if (party) return travelTimeFor(rumor) * party.level;
+  const available = PARTIES.filter(p => !partyAway(p.id));
+  if (!available.length) return 0;
+  return travelTimeFor(rumor) * Math.min(...available.map(p => p.level));
 }
 
 function travelTimeFor(rumor) {
@@ -888,14 +926,14 @@ function awayLabel(away) {
 function openScoutPartySelection() {
   state.pendingScout = true;
   const days = travelTimeFor(state.rumor);
-  const cost = scoutCostFor(state.rumor);
   const loc = state.rumor.locks.location || "the area";
   openModal(`
     <h2>Send a Scout</h2>
-    <p class="muted">Who will recon ${loc}? ${days} day${days > 1 ? "s" : ""} there and back · ${cost}g, paid upfront.</p>
+    <p class="muted">Who will recon ${loc}? ${days} day${days > 1 ? "s" : ""} there and back · cost = a party's level × ${days}g, paid upfront.</p>
     ${recruitModalHtml()}
     ${PARTIES.map(p => {
       const away = partyAway(p.id);
+      const cost = days * p.level;
       if (away) {
         return `
         <div class="partyOption disabled">
@@ -917,6 +955,7 @@ function openScoutPartySelection() {
         </div>
         <div class="partyRight">
           <div class="partyLevel">${xpLabel(p)}</div>
+          <span class="partyFit">${cost}g</span>
         </div>
       </div>`;
     }).join("")}
@@ -929,7 +968,7 @@ function openScoutPartySelection() {
 function dispatchScout(party) {
   if (!state.rumor || state.rumor.posted || partyAway(party.id)) return;
   const days = travelTimeFor(state.rumor);
-  const cost = scoutCostFor(state.rumor);
+  const cost = scoutCostFor(state.rumor, party);
   if (state.resources < cost) return;
   state.resources -= cost;
   state.pendingOps.push({
@@ -1423,24 +1462,23 @@ function renderMethods() {
     const col = document.createElement("div");
     col.className = "methodCol";
 
-    const up = nextUpgrade(m.id);
-    const upBtn = document.createElement("button");
-    upBtn.className = "methodUpgradeBtn";
-    if (!up) {
-      upBtn.textContent = "MAX";
-      upBtn.disabled = true;
-      upBtn.title = "Fully upgraded.";
-    } else {
-      const can = state.resources >= up.cost;
-      upBtn.textContent = "UPGRADE · " + up.cost + "g";
-      upBtn.disabled = !can || state.gamePhase !== "investigating";
-      upBtn.title = up.label + (can ? "" : " — need " + up.cost + "g");
+    const hasChain = !!METHOD_UPGRADES[m.id];
+    const up = hasChain ? nextUpgrade(m.id) : null;
+    if (hasChain) {
+      const upBtn = document.createElement("button");
+      upBtn.className = "methodUpgradeBtn";
+      const can = up && state.resources >= up.cost;
+      upBtn.textContent = up ? "UPGRADE · " + up.cost + "g" : "MAX";
+      upBtn.disabled = !up || !can || state.gamePhase !== "investigating";
+      upBtn.title = up
+        ? up.label + (can ? "" : " — need " + up.cost + "g")
+        : "Fully upgraded.";
       upBtn.addEventListener("click", (e) => {
         e.stopPropagation();
         buyUpgrade(m.id);
       });
+      col.appendChild(upBtn);
     }
-    col.appendChild(upBtn);
 
     const avail = isMethodAvailable(m);
     const inFlight = state.pendingOps.find(op => op.methodId === m.id);
@@ -1451,9 +1489,12 @@ function renderMethods() {
     const isScout = m.id === "scout";
     const days = isScout ? (state.rumor ? travelTimeFor(state.rumor) : 2) : m.timeCost;
     const cost = isScout ? scoutCostFor(state.rumor) : m.resourceCost;
+    const costLabel = isScout
+      ? (cost > 0 ? "from " + cost + " coin" + (cost > 1 ? "s" : "") : "—")
+      : (cost > 0 ? cost + " coin" + (cost > 1 ? "s" : "") : "");
     btn.innerHTML = `
       <span class="methodName">${m.name}</span>
-      <span class="methodCost">${days > 0 ? days + " day" + (days > 1 ? "s" : "") : "Instant"}${cost > 0 ? " · " + cost + " coin" + (cost > 1 ? "s" : "") : ""}</span>
+      <span class="methodCost">${days > 0 ? days + " day" + (days > 1 ? "s" : "") : "Instant"}${costLabel ? " · " + costLabel : ""}</span>
       <span class="methodDesc">${m.desc}</span>`;
     btn.addEventListener("click", () => useInvestigation(m.id));
     col.appendChild(btn);
