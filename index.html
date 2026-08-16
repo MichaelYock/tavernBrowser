@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tavern Rumor Investigation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+
+  <section id="barScene">
+    <div id="sceneGlow"></div>
+    <div id="hearth">🔥</div>
+    <div id="logBox"></div>
+
+    <div class="table" id="t1"><span class="seat" data-patron="0"><span class="patron serveable">🧑‍🦱</span><span class="seatStatus"></span></span></div>
+    <div class="table" id="t2"><span class="seat" data-patron="1"><span class="patron serveable">🧔</span><span class="seatStatus"></span></span><span class="seat" data-patron="2"><span class="patron serveable">🧕</span><span class="seatStatus"></span></span></div>
+    <div class="table" id="t3"><span class="seat" data-patron="3"><span class="patron serveable">👴</span><span class="seatStatus"></span></span></div>
+    <div class="table" id="t4"><span class="patron main" data-patron="source">🧑‍🦰</span><span class="sourceTag">source</span></div>
+    <div class="table" id="t5"><span class="seat" data-patron="4"><span class="patron serveable">🧑‍🌾</span><span class="seatStatus"></span></span></div>
+
+    <div id="counter">
+      <div id="player">🧑‍🍳</div>
+      <div id="intelTray"></div>
+      <div id="barStats">
+        <span class="barStat" title="Coins">🪙 <span id="barGold">3</span></span>
+        <span class="barStat" title="Beer in the cellar">🍺 <span id="barDrinks">25</span></span>
+        <button id="brewBtn" title="Brew 25 drinks for 10 coins — takes 2 days">BREW · 10g</button>
+      </div>
+    </div>
+    <div id="serveHint">Serve a patron to earn a coin — and overhear a rumor they let slip (once per day)</div>
+    <div id="toast"></div>
+    <div class="barTopBtns">
+      <button id="rosterBtn" title="View your party roster and recruitment">⚔️ PARTIES</button>
+    </div>
+  </section>
+
+  <aside id="rumorCard">
+    <div id="dayCounter">Day 1</div>
+    <div id="rumorCards"></div>
+    <button id="newRumorBtn">NEW GAME</button>
+  </aside>
+
+  <section id="actions">
+    <div class="actionsHeaderRow">
+      <div class="actionsHeader">Investigation Methods</div>
+      <button id="endDayBtn">END DAY</button>
+    </div>
+    <div id="pendingOps"></div>
+    <div id="methodRow"></div>
+  </section>
+
+</div>
+
+<div id="overlay" class="hidden">
+  <div id="modal"></div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
