@@ -31,6 +31,7 @@ const BASE_METHODS = METHODS.map(m => ({
   maxUses: m.maxUses,
   timeCost: m.timeCost,
   resourceCost: m.resourceCost,
+  targetUnlocked: m.targetUnlocked,
   weights: { ...m.weights }
 }));
 const METHOD_UPGRADES = DATA.methodUpgrades;
@@ -187,11 +188,17 @@ function rollMethod(method, weights) {
 }
 
 function pickTargetGap(method, rumor) {
+  rumor = rumor || state.rumor;
+  let pool = method.focus;
+  if (method.targetUnlocked && Math.random() < method.targetUnlocked) {
+    const unlocked = method.focus.filter(g => !rumor.locks[g]);
+    if (unlocked.length > 0) pool = unlocked;
+  }
   const collected = rumor.claims.filter(c => c.collected).map(c => c.gap);
   const counts = {};
-  method.focus.forEach(g => { counts[g] = collected.filter(c => c === g).length; });
-  const minCount = Math.min(...method.focus.map(g => counts[g]));
-  const candidates = method.focus.filter(g => counts[g] === minCount);
+  pool.forEach(g => { counts[g] = collected.filter(c => c === g).length; });
+  const minCount = Math.min(...pool.map(g => counts[g]));
+  const candidates = pool.filter(g => counts[g] === minCount);
   return pick(candidates);
 }
 
@@ -872,6 +879,7 @@ function buyUpgrade(methodId) {
   const method = METHODS.find(m => m.id === methodId);
   if (up.maxUses) method.maxUses = up.maxUses;
   if (up.resourceCost !== undefined) method.resourceCost = up.resourceCost;
+  if (up.targetUnlocked !== undefined) method.targetUnlocked = up.targetUnlocked;
   if (up.truth) {
     const before = method.weights.truth;
     method.weights.truth += up.truth;
@@ -891,6 +899,7 @@ function resetMethods() {
     m.maxUses = base.maxUses;
     m.timeCost = base.timeCost;
     m.resourceCost = base.resourceCost;
+    m.targetUnlocked = base.targetUnlocked;
     m.weights.truth = base.weights.truth;
     m.weights.distortion = base.weights.distortion;
     m.weights.noise = base.weights.noise;

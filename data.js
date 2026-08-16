@@ -89,13 +89,13 @@ window.DATA = {
     ],
     "scrying": [
       { "cost": 50, "resourceCost": 1, "label": "Cheaper dish (1g)" },
-      { "cost": 100, "truth": 0.10, "label": "Clearer water (80% reliable)" },
-      { "cost": 200, "truth": 0.08, "label": "Master's dish (88% reliable)" }
+      { "cost": 100, "targetUnlocked": 0.6, "label": "Guided visions (60% target unlocked intel)" },
+      { "cost": 200, "truth": 0.08, "label": "Clearer water (78% reliable)" }
     ],
     "scout": [
-      { "cost": 50, "truth": 0.05, "label": "Wiser scouts (90% reliable)" },
-      { "cost": 100, "truth": 0.05, "label": "Sharp-eyed scouts (95% reliable)" },
-      { "cost": 200, "truth": 0.03, "label": "Seasoned scouts (98% reliable)" }
+      { "cost": 50, "targetUnlocked": 0.6, "label": "Probing scouts (60% target unlocked intel)" },
+      { "cost": 100, "truth": 0.05, "label": "Wiser scouts (90% reliable)" },
+      { "cost": 200, "truth": 0.03, "label": "Sharp-eyed scouts (93% reliable)" }
     ]
   },
 
