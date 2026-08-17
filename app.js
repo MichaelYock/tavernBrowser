@@ -416,6 +416,11 @@ function isMethodAvailable(method) {
   return true;
 }
 
+function dropIntelForRumor(rumors) {
+  if (!rumors || rumors.length === 0) return;
+  state.pendingIntel = state.pendingIntel.filter(c => !rumors.some(r => r.claims.includes(c)));
+}
+
 function collectIntel(claimId) {
   let claim = null;
   state.rumors.forEach(r => {
@@ -770,6 +775,7 @@ function abandonRumor() {
   const rumor = state.rumor;
   state.pendingOps = state.pendingOps.filter(op => op.rumorId !== rumor.id);
   state.rumors = state.rumors.filter(r => r !== rumor);
+  dropIntelForRumor([rumor]);
   if (state.rumors.length === 0) {
     state.rumors.push(generateRumor(state.day, [], null));
   }
@@ -1017,6 +1023,7 @@ function resolveQuests() {
     }
     results.push({ rumor: q.rumor, party, res, text });
     state.rumors = state.rumors.filter(r => r !== q.rumor);
+    dropIntelForRumor([q.rumor]);
   });
   if (!state.rumors.includes(state.rumor)) {
     state.rumor = state.rumors.find(r => !r.posted) || null;
@@ -1092,6 +1099,7 @@ function checkExpiry() {
   if (expired.length === 0) return false;
   const wasted = state.pendingOps.filter(op => expired.some(r => r.id === op.rumorId));
   state.rumors = state.rumors.filter(r => !expired.includes(r));
+  dropIntelForRumor(expired);
   if (state.rumors.length === 0) {
     const fresh = generateRumor(state.day, [], null);
     state.rumors.push(fresh);
