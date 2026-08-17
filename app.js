@@ -254,7 +254,9 @@ function useInvestigation(methodId) {
       id: uid("op"),
       methodId: method.id,
       rumorId: state.rumor.id,
-      arrivesDay: state.day + method.timeCost
+      arrivesDay: state.day + method.timeCost,
+      dispatchedDay: state.day,
+      cost: method.resourceCost
     });
     log("You set up the " + method.name + ". Results in " + method.timeCost + " " + plural(method.timeCost, "day") + ".");
     renderAll();
@@ -419,6 +421,28 @@ function isMethodAvailable(method) {
 function dropIntelForRumor(rumors) {
   if (!rumors || rumors.length === 0) return;
   state.pendingIntel = state.pendingIntel.filter(c => !rumors.some(r => r.claims.includes(c)));
+}
+
+function canCancelOp(op) {
+  if (state.gamePhase !== "investigating") return false;
+  if (op.arrivesDay <= state.day) return false;
+  if (op.methodId === "scrying" || op.methodId === "weathervane") return true;
+  if (op.methodId === "scout") return state.day === op.dispatchedDay;
+  return false;
+}
+
+function cancelOp(opId) {
+  const op = state.pendingOps.find(o => o.id === opId);
+  if (!op || !canCancelOp(op)) return;
+  state.pendingOps = state.pendingOps.filter(o => o.id !== opId);
+  const name = (findMethod(op.methodId) || { name: "investigation" }).name;
+  if (op.cost > 0) {
+    state.resources += op.cost;
+    log("You called off the " + name + ". " + op.cost + "g refunded.");
+  } else {
+    log("You called off the " + name + ".");
+  }
+  renderAll();
 }
 
 function collectIntel(claimId) {
@@ -957,7 +981,9 @@ function dispatchScout(party) {
     methodId: "scout",
     rumorId: state.rumor.id,
     partyId: party.id,
-    arrivesDay: state.day + days
+    arrivesDay: state.day + days,
+    dispatchedDay: state.day,
+    cost: cost
   });
   const loc = state.rumor.locks.location;
   log(party.name + " sets out to scout " + placePhrase(loc, "the area") + ". " + days + " " + plural(days, "day") + " there and back, " + cost + "g paid upfront.");
@@ -1417,7 +1443,8 @@ function renderPendingOps() {
     const method = findMethod(op.methodId);
     const rumor = state.rumors.find(r => r.id === op.rumorId);
     const label = method.name + " → Day " + op.arrivesDay;
-    parts.push(`<span class="opChip" title="${label}${rumor ? " · " + rumor.title : ""}">${label}${rumor ? " · " + rumor.title : ""}</span>`);
+    const cancel = canCancelOp(op) ? `<button class="opCancel" data-cancel-op="${op.id}" title="Cancel ${method.name}">✕</button>` : "";
+    parts.push(`<span class="opChip" title="${label}${rumor ? " · " + rumor.title : ""}">${cancel}${label}${rumor ? " · " + rumor.title : ""}</span>`);
   });
   state.activeQuests.forEach(q => {
     const party = findParty(q.partyId);
@@ -1555,6 +1582,12 @@ if (sourcePatron) {
     }
   });
 }
+
+$("pendingOps").addEventListener("click", (e) => {
+  const cancelEl = e.target.closest("[data-cancel-op]");
+  if (!cancelEl) return;
+  cancelOp(cancelEl.dataset.cancelOp);
+});
 
 function dispatchParty(party, scout) {
   if (!party || partyAway(party.id)) return;

@@ -693,6 +693,37 @@ body {
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 260px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.opCancel {
+  background: none;
+  border: none;
+  color: var(--parchment-dim);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 0;
+  line-height: 1;
+  flex-shrink: 0;
+}
+.opCancel:hover {
+  color: #ff6b6b;
+}
+
+.opCancel {
+  background: none;
+  border: none;
+  color: var(--parchment-dim);
+  cursor: pointer;
+  font-size: 11px;
+  padding: 0 3px 0 0;
+  line-height: 1;
+  vertical-align: middle;
+}
+.opCancel:hover {
+  color: #ff6b6b;
 }
 
 #methodRow {
