@@ -18,6 +18,8 @@ const DANGER_NAMES = DIALOG.dangerNames;
 const LOCATION_TRAVEL = DATA.locations.travel;
 const SOURCES = DIALOG.sources;
 const CLAIM_TEMPLATES = DIALOG.claimTemplates;
+const METHOD_CLAIM_TEMPLATES = DIALOG.methodClaimTemplates;
+const METHOD_NOISE_LINES = DIALOG.methodNoiseLines;
 const NOISE_LINES = DIALOG.noiseLines;
 const GAPS = DATA.gaps;
 const BARS = { threat: THREATS, location: LOCATIONS, numbers: NUMBERS, timing: TIMINGS, weakness: WEAKNESSES };
@@ -42,12 +44,18 @@ const METHOD_UPGRADES = Object.fromEntries(Object.keys(DATA.methodUpgrades).map(
   DATA.methodUpgrades[mid].map((up, i) => ({ ...up, label: DIALOG.methodUpgrades[mid][i] }))
 ]));
 const GOSSIP = { ...DATA.gossip, name: DIALOG.gossipName };
+const GOSSIP_LINES = DIALOG.gossipLines;
+const LOCATION_SHORT = DATA.locations.short;
+const MAX_GOSSIP_SCRAPS = 5;
+const SCRAP_FADE_MS = 300;
 const findMethod = byId(() => METHODS);
 const findParty = byId(() => PARTIES);
 
 const RUMOR_WINDOW = DATA.economy.rumorWindow;
 const CONFIDENCE_THRESHOLD = DATA.economy.confidenceThreshold;
 const GOSSIP_RUMOR_CHANCE = DATA.economy.gossipRumorChance;
+const GOSSIP_RUMOR_CHANCE_EMPTY = DATA.economy.gossipRumorChanceEmpty;
+const STARTING_GOLD = DATA.economy.startingGold;
 const STARTING_DRINKS = DATA.economy.startingDrinks;
 const DRINK_BATCH = DATA.economy.drinkBatch;
 const BREW_COST = DATA.economy.brewCost;
@@ -69,7 +77,6 @@ const state = {
   rumors: [],
   rumor: null,
   party: null,
-  pendingIntel: [],
   pendingOps: [],
   activeQuests: [],
   pendingResults: [],
@@ -80,6 +87,8 @@ const state = {
   pendingRecruit: null,
   pendingDispatch: null,
   methodUpgrades: {},
+  scraps: [],
+  tutorial: null,
   gamePhase: "investigating"
 };
 
@@ -138,16 +147,32 @@ function generateRumor(createdDay, excludeLocations, source) {
   while (excludeLocations.includes(truth.location)) {
     truth.location = pick(LOCATIONS);
   }
+  return buildRumor(truth, createdDay, source);
+}
+
+function injectRumor(truthFields, opts) {
+  const truth = {
+    threat: pick(threatPoolFor(state.day)),
+    location: pick(LOCATIONS),
+    numbers: pick(NUMBERS),
+    timing: pick(TIMINGS),
+    weakness: pick(WEAKNESSES),
+    ...truthFields
+  };
+  return buildRumor(truth, (opts && opts.createdDay) || state.day, opts && opts.source, opts && opts.clueGap);
+}
+
+function buildRumor(truth, createdDay, source, clueGap) {
   const src = source || pick(SOURCES);
-  const clueGap = Math.random() < 0.5 ? "threat" : "location";
-  const title = clueGap === "threat"
+  const gap = clueGap || (Math.random() < 0.5 ? "threat" : "location");
+  const title = gap === "threat"
     ? truth.threat + " Stir in the Region"
     : "Trouble at the " + truth.location;
   const initialClaim = {
     id: "init_" + Math.random().toString(36).slice(2, 8),
-    gap: clueGap,
-    value: truth[clueGap],
-    text: "The initial report pins it down: " + truth[clueGap],
+    gap: gap,
+    value: truth[gap],
+    text: "The initial report pins it down: " + truth[gap],
     source: "Initial report",
     reliability: 1,
     acc: 1,
@@ -179,10 +204,19 @@ function pickDistortion(gap, rumor) {
   return v;
 }
 
-function claimText(gap, value, kind) {
+function claimText(methodId, gap, value, kind) {
+  if (kind === "noise") {
+    const pool = (METHOD_NOISE_LINES[methodId] && METHOD_NOISE_LINES[methodId].length) ? METHOD_NOISE_LINES[methodId] : NOISE_LINES;
+    return pick(pool);
+  }
+  const pool = (METHOD_CLAIM_TEMPLATES[methodId] && METHOD_CLAIM_TEMPLATES[methodId][gap]) || CLAIM_TEMPLATES[gap];
+  return pick(pool).replace("{v}", value);
+}
+
+function gossipText(gap, value, kind) {
   if (kind === "noise") return pick(NOISE_LINES);
-  const lines = CLAIM_TEMPLATES[gap][kind];
-  return pick(lines).replace("{v}", value);
+  const intel = gap === "location" ? (LOCATION_SHORT[value] || value) : value;
+  return pick(GOSSIP_LINES).replace(/<intel>/g, intel);
 }
 
 function rollMethod(method, weights) {
@@ -210,7 +244,7 @@ function pickTargetGap(method, rumor) {
   return pick(candidates);
 }
 
-function generateClaim(method, autoCollected, rumor, gapOverride, weights) {
+function generateClaim(method, rumor, gapOverride, weights) {
   rumor = rumor || state.rumor;
   const gap = gapOverride || pickTargetGap(method, rumor);
   const kind = rollMethod(method, weights);
@@ -224,25 +258,27 @@ function generateClaim(method, autoCollected, rumor, gapOverride, weights) {
     id: "c" + rumor.claims.length + "_" + Math.random().toString(36).slice(2, 8),
     gap: gap,
     value: value,
-    text: claimText(gap, value, kind),
+    text: method.id === "gossip" ? gossipText(gap, value, kind) : claimText(method.id, gap, value, kind),
     source: method.name,
     reliability: kind === "truth" ? 0.85 : kind === "distortion" ? 0.5 : 0.15,
     acc: method.weights.truth,
     isTruth: kind === "truth",
     noise: kind === "noise",
-    collected: !!autoCollected
+    collected: true
   };
   rumor.claims.push(claim);
-  if (!autoCollected) state.pendingIntel.push(claim);
+  pushScrap(claim.text, rumor.id);
   return claim;
 }
 
 function useInvestigation(methodId) {
   if (state.gamePhase !== "investigating") return;
   const method = findMethod(methodId);
+  if (state.tutorial && !tutorialAllowed(method.id)) return;
   if (!isMethodAvailable(method)) return;
 
   if (method.id === "scout") {
+    advanceTutorial("scout");
     openScoutPartySelection();
     return;
   }
@@ -260,32 +296,42 @@ function useInvestigation(methodId) {
     });
     log("You set up the " + method.name + ". Results in " + method.timeCost + " " + plural(method.timeCost, "day") + ".");
     renderAll();
+    advanceTutorial(method.id);
     return;
   }
 
-  if (method.gives) {
+  const step = currentTutorialStep();
+  const usingOnUse = state.tutorial && step && step.onUse;
+  if (usingOnUse) {
+    step.onUse(state);
+  } else if (method.gives) {
     const wrongThreat = method.id === "bestiary" && !!state.rumor.locks.threat && state.rumor.locks.threat !== state.rumor.truth.threat;
     if (wrongThreat) {
       log("You flip to the " + state.rumor.locks.threat + " entry and pore over it — the notes are thin and half of it reads like guesswork.");
     }
     const w = wrongThreat && method.wrongThreatWeights ? method.wrongThreatWeights : null;
-    method.gives.forEach(g => generateClaim(method, false, state.rumor, g, w));
+    method.gives.forEach(g => generateClaim(method, state.rumor, g, w));
   } else {
     generateClaim(method);
   }
 
-  state.rumor.uses[method.id] = (state.rumor.uses[method.id] || 0) + 1;
-  if (method.id === "question" && state.rumor.uses[method.id] >= 2) {
-    log(state.rumor.source.name.split(" ")[0] + " rubs his temples. 'That's all I remember, innkeep. My head's spinning.'");
+  if (!usingOnUse) {
+    state.rumor.uses[method.id] = (state.rumor.uses[method.id] || 0) + 1;
+    if (method.id === "question" && state.rumor.uses[method.id] >= 2) {
+      log(state.rumor.source.name.split(" ")[0] + " rubs his temples. 'That's all I remember, innkeep. My head's spinning.'");
+    }
   }
 
   checkExpiry();
   showNextQueuedModal();
   renderAll();
+  advanceTutorial(method.id);
 }
 
 function endDay() {
   if (state.gamePhase !== "investigating") return;
+  if (state.tutorial && !tutorialAllowed("endday")) return;
+  fadeScraps(() => true);
   state.day += 1;
   checkExpiry();
   state.pendingOps = state.pendingOps.filter(keepLiveOp);
@@ -320,6 +366,7 @@ function endDay() {
     showNextQueuedModal();
   }
   renderAll();
+  advanceTutorial("endday");
 }
 
 function showNextResult() {
@@ -383,7 +430,8 @@ function resolvePendingOps() {
       nothingFound.push({ method, rumor });
       return;
     }
-    generateClaim(method, false, rumor);
+    const w = state.tutorial ? { truth: 1, distortion: 0, noise: 0 } : null;
+    generateClaim(method, rumor, null, w);
     if (method.id === "scout") {
       const party = findParty(op.partyId);
       if (party) {
@@ -418,11 +466,6 @@ function isMethodAvailable(method) {
   return true;
 }
 
-function dropIntelForRumor(rumors) {
-  if (!rumors || rumors.length === 0) return;
-  state.pendingIntel = state.pendingIntel.filter(c => !rumors.some(r => r.claims.includes(c)));
-}
-
 function canCancelOp(op) {
   if (state.gamePhase !== "investigating") return false;
   if (op.arrivesDay <= state.day) return false;
@@ -442,17 +485,6 @@ function cancelOp(opId) {
   } else {
     log("You called off the " + name + ".");
   }
-  renderAll();
-}
-
-function collectIntel(claimId) {
-  let claim = null;
-  state.rumors.forEach(r => {
-    if (!claim) claim = r.claims.find(c => c.id === claimId);
-  });
-  if (!claim || claim.collected) return;
-  claim.collected = true;
-  state.pendingIntel = state.pendingIntel.filter(c => c.id !== claimId);
   renderAll();
 }
 
@@ -502,6 +534,7 @@ function lockGap(rumor, gap, value) {
     rumor.locks[gap] = value;
   }
   renderAll();
+  advanceTutorial("lock");
 }
 
 function sumRel(list) { return list.reduce((s, c) => s + c.reliability, 0); }
@@ -746,6 +779,7 @@ function postQuest(fromWarning) {
     return;
   }
   openPartySelection();
+  advanceTutorial("post");
 }
 
 function openPartySelection() {
@@ -799,10 +833,6 @@ function abandonRumor() {
   const rumor = state.rumor;
   state.pendingOps = state.pendingOps.filter(op => op.rumorId !== rumor.id);
   state.rumors = state.rumors.filter(r => r !== rumor);
-  dropIntelForRumor([rumor]);
-  if (state.rumors.length === 0) {
-    state.rumors.push(generateRumor(state.day, [], null));
-  }
   state.rumor = pickActiveRumor();
   expireRumor([rumor]);
   showNextQueuedModal();
@@ -811,7 +841,7 @@ function abandonRumor() {
 
 function partyRowHtml(p, rightHtml, opts) {
   const away = partyAway(p.id);
-  const cls = away && !(opts && opts.noDisable) ? " disabled" : "";
+  const cls = (away && !(opts && opts.noDisable) ? " disabled" : "") + ((opts && opts.highlight) ? " tutHighlight" : "");
   const attrs = (opts && opts.attr) || "";
   const right = away
     ? `<span class="partyFit away">${awayLabel(away)}</span>`
@@ -959,11 +989,16 @@ function openScoutPartySelection() {
   state.pendingScout = true;
   const days = travelTimeFor(state.rumor);
   const loc = state.rumor.locks.location || "the area";
+  const step = currentTutorialStep();
+  const note = (state.tutorial && step && step.scoutNote)
+    ? `<p class="tutorialNote">${step.scoutNote}</p>`
+    : "";
   openModal(`
     <h2>Send a Scout</h2>
     <p class="muted">Who will recon ${loc}? ${days} ${plural(days, "day")} there and back · cost = a party's level × ${days}g, paid upfront.</p>
+    ${note}
     ${recruitModalHtml()}
-    ${PARTIES.map(p => partyRowHtml(p, `<span class="partyFit">${days * p.level}g</span>`, { attr: `data-party="${p.id}"` })).join("")}
+    ${PARTIES.map(p => partyRowHtml(p, `<span class="partyFit">${days * p.level}g</span>`, { attr: `data-party="${p.id}"`, highlight: isTutorialHighlighted(p.id) })).join("")}
     <div class="modalBtns">
       <button data-act="dismiss">Back</button>
     </div>
@@ -989,12 +1024,14 @@ function dispatchScout(party) {
   log(party.name + " sets out to scout " + placePhrase(loc, "the area") + ". " + days + " " + plural(days, "day") + " there and back, " + cost + "g paid upfront.");
   closeModal();
   renderAll();
+  advanceTutorial("scoutDispatch");
 }
 
 function dispatchQuest(party) {
   if (!state.rumor || state.rumor.posted || partyAway(party.id)) return;
   const rumor = state.rumor;
   rumor.posted = true;
+  fadeScraps(s => s.rumorId === rumor.id);
   state.party = party;
   const travel = travelTimeFor(rumor);
   state.activeQuests.push({
@@ -1049,7 +1086,6 @@ function resolveQuests() {
     }
     results.push({ rumor: q.rumor, party, res, text });
     state.rumors = state.rumors.filter(r => r !== q.rumor);
-    dropIntelForRumor([q.rumor]);
   });
   if (!state.rumors.includes(state.rumor)) {
     state.rumor = state.rumors.find(r => !r.posted) || null;
@@ -1096,11 +1132,11 @@ function gLabel(g) {
 }
 
 function expireRumor(expired, wasted) {
+  fadeScraps(s => expired.some(r => r.id === s.rumorId));
   const bodies = expired.map(r => {
     const name = pluralizeThreat(r.truth.threat);
     return `'That ${r.truth.location} business is sorted. Few of the lads went up there. ${name}, as it turns out. Nothing we couldn't handle.'`;
   }).join("</p><p>");
-  const refilled = state.rumors.length === 0 ? "<p>But the night's not over — the door creaks open and a new tale finds its way to your bar.</p>" : "";
   const wastedLine = wasted && wasted.length > 0
     ? `<p class="muted">The militia beat you to it — your ${wasted.map(w => {
         const m = findMethod(w.methodId);
@@ -1112,7 +1148,6 @@ function expireRumor(expired, wasted) {
     <p>The militia captain stops by for his usual pint. ${bodies}</p>
     <p>He slides a few copper across the bar. 'For the tip. Even if you didn't mean to give it.'</p>
     ${wastedLine}
-    ${refilled}
     <div class="modalBtns">
       <button class="primary" data-act="continue">Continue</button>
     </div>
@@ -1125,13 +1160,8 @@ function checkExpiry() {
   if (expired.length === 0) return false;
   const wasted = state.pendingOps.filter(op => expired.some(r => r.id === op.rumorId));
   state.rumors = state.rumors.filter(r => !expired.includes(r));
-  dropIntelForRumor(expired);
-  if (state.rumors.length === 0) {
-    const fresh = generateRumor(state.day, [], null);
-    state.rumors.push(fresh);
-  }
   if (!state.rumors.includes(state.rumor)) {
-    state.rumor = state.rumors[0];
+    state.rumor = pickActiveRumor();
   }
   expireRumor(expired, wasted);
   return true;
@@ -1142,27 +1172,22 @@ function continueGame() {
     showNextResult();
     return;
   }
-  if (state.rumors.length === 0) {
-    state.rumors.push(generateRumor(state.day, [], null));
-  }
   state.pendingOps = state.pendingOps.filter(keepLiveOp);
   state.rumor = pickActiveRumor();
   state.party = null;
   state.gamePhase = "investigating";
-  $("barScene").classList.remove("noSource");
   if (state.rumor) log(state.rumor.narrative);
   renderAll();
 }
 
 function resetRumor() {
   state.day = 1;
-  state.resources = 3;
+  state.resources = STARTING_GOLD;
   state.drinks = STARTING_DRINKS;
   PARTIES = DEFAULT_ROSTER.map(p => ({ ...p }));
-  state.rumors = [generateRumor(1, [], null)];
-  state.rumor = state.rumors[0];
+  state.rumors = [];
+  state.rumor = null;
   state.party = null;
-  state.pendingIntel = [];
   state.pendingOps = [];
   state.activeQuests = [];
   state.pendingResults = [];
@@ -1172,10 +1197,10 @@ function resetRumor() {
   state.recovering = [];
   state.pendingRecruit = null;
   state.pendingDispatch = null;
+  state.scraps = [];
   resetMethods();
   state.gamePhase = "investigating";
-  $("barScene").classList.remove("noSource");
-  log(state.rumor.narrative);
+  log("The board is quiet tonight. Serve your patrons — someone's bound to let a rumor slip.");
   renderAll();
 }
 
@@ -1189,6 +1214,10 @@ function toast(text) {
   t.classList.add("show");
   clearTimeout(t._timer);
   t._timer = setTimeout(() => t.classList.remove("show"), 1200);
+}
+
+function tutorialQuestPending() {
+  return state.rumors.some(r => r.tutorialRumor && !r.posted);
 }
 
 function gossipTarget() {
@@ -1212,6 +1241,7 @@ function spawnRumorFromGossip() {
 
 function serveDrink(patronId) {
   if (state.gamePhase !== "investigating") return;
+  if (state.tutorial && !tutorialAllowed("serve")) return;
   const patron = state.patrons.find(p => p.id === patronId);
   if (!patron) return;
   if (patron.served) {
@@ -1227,26 +1257,39 @@ function serveDrink(patronId) {
   state.resources += 1;
   if (!patron.gossiped) {
     patron.gossiped = true;
-    if (state.rumors.length < 2 && Math.random() < GOSSIP_RUMOR_CHANCE) {
-      spawnRumorFromGossip();
-      toast("+1 coin — a patron lets slip a brand-new rumor");
-    } else {
+    if (state.tutorial) {
       const target = gossipTarget();
       if (target) {
-        generateClaim(GOSSIP, true, target);
+        generateClaim(GOSSIP, target);
         toast("+1 coin — a patron lets a rumor slip");
       } else {
         toast("+1 coin");
+      }
+    } else {
+      const rumorChance = state.rumors.length === 0 ? GOSSIP_RUMOR_CHANCE_EMPTY : GOSSIP_RUMOR_CHANCE;
+      if (state.rumors.length < 2 && !tutorialQuestPending() && Math.random() < rumorChance) {
+        spawnRumorFromGossip();
+        toast("+1 coin — a patron lets slip a brand-new rumor");
+      } else {
+        const target = gossipTarget();
+        if (target) {
+          generateClaim(GOSSIP, target);
+          toast("+1 coin — a patron lets a rumor slip");
+        } else {
+          toast("+1 coin");
+        }
       }
     }
   } else {
     toast("+1 coin");
   }
   renderAll();
+  advanceTutorial("serve");
 }
 
 function brewBeer() {
   if (state.gamePhase !== "investigating") return;
+  if (state.tutorial && !tutorialAllowed("brew")) return;
   if (state.resources < BREW_COST) return;
   const brewing = state.pendingOps.find(op => op.methodId === "brew");
   if (brewing) {
@@ -1261,6 +1304,7 @@ function brewBeer() {
   });
   toast("Brewing a batch of " + DRINK_BATCH + " 🍺 — ready in 2 days.");
   renderAll();
+  advanceTutorial("brew");
 }
 
 function setActiveRumor(id) {
@@ -1274,20 +1318,25 @@ function renderAll() {
   renderRumorCard();
   renderMethods();
   renderScene();
-  renderIntel();
   renderResources();
   renderDrinks();
   renderPatrons();
   renderPendingOps();
+  renderScraps();
 }
 
 function renderRumorCard() {
-  if (state.rumors.length === 0) return;
-
   $("dayCounter").textContent = "Day " + state.day + " · ⚠ " + dangerName(state.day);
 
   const list = $("rumorCards");
   list.innerHTML = "";
+  if (state.rumors.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "boardEmpty";
+    empty.textContent = "The board is empty — serve your patrons to dig up a rumor.";
+    list.appendChild(empty);
+    return;
+  }
   state.rumors.forEach(r => {
     list.appendChild(buildRumorCardEl(r));
   });
@@ -1296,7 +1345,7 @@ function renderRumorCard() {
 function buildRumorCardEl(r) {
   const card = document.createElement("div");
   const quest = r.posted ? state.activeQuests.find(q => q.rumorId === r.id) : null;
-  card.className = "rumorCardEl" + (r === state.rumor ? " active" : "") + (r.posted ? " infield" : "");
+  card.className = "rumorCardEl" + (r === state.rumor ? " active" : "") + (r.posted ? " infield" : "") + (r === state.rumor && isTutorialHighlighted("rumorCard") ? " tutHighlight" : "");
   card.title = r.posted ? r.title + " (party in the field)" : (r === state.rumor ? r.title + " (active)" : "Work on: " + r.title);
 
   const header = document.createElement("div");
@@ -1337,7 +1386,7 @@ function buildRumorCardEl(r) {
   r.gaps.forEach(g => {
     const s = gapSummary(g, r);
     const row = document.createElement("div");
-    row.className = "gapRow";
+    row.className = "gapRow" + (isTutorialHighlighted(g) ? " tutHighlight" : "");
     const label = document.createElement("div");
     label.className = "gapLabel " + s.state;
     label.textContent = gLabel(g) + ": " + s.label;
@@ -1421,8 +1470,10 @@ function hasNoise(g, rumor) {
 function renderResources() {
   $("barGold").textContent = state.resources;
   const brewing = state.pendingOps.some(op => op.methodId === "brew");
-  $("brewBtn").disabled = state.gamePhase !== "investigating" || state.resources < BREW_COST || brewing;
+  $("brewBtn").disabled = state.gamePhase !== "investigating" || state.resources < BREW_COST || brewing || !tutorialAllowed("brew");
   $("brewBtn").textContent = brewing ? "🍺 BREWING…" : "BREW · " + BREW_COST + "g";
+  $("endDayBtn").disabled = !tutorialAllowed("endday");
+  $("endDayBtn").classList.toggle("tutHighlight", isTutorialHighlighted("endday"));
 }
 
 function renderDrinks() {
@@ -1476,7 +1527,7 @@ function renderMethods() {
       upBtn.className = "methodUpgradeBtn";
       const can = up && state.resources >= up.cost;
       upBtn.textContent = up ? "UPGRADE · " + up.cost + "g" : "MAX";
-      upBtn.disabled = !up || !can || state.gamePhase !== "investigating";
+      upBtn.disabled = !up || !can || state.gamePhase !== "investigating" || !tutorialAllowed("upgrade");
       upBtn.title = up
         ? up.label + (can ? "" : " — need " + up.cost + "g")
         : "Fully upgraded.";
@@ -1490,8 +1541,8 @@ function renderMethods() {
     const avail = isMethodAvailable(m);
     const inFlight = state.pendingOps.find(op => op.methodId === m.id);
     const btn = document.createElement("button");
-    btn.className = "methodBtn";
-    btn.disabled = !avail || state.gamePhase !== "investigating";
+    btn.className = "methodBtn" + (isTutorialHighlighted(m.id) ? " tutHighlight" : "");
+    btn.disabled = !avail || state.gamePhase !== "investigating" || !tutorialAllowed(m.id);
     btn.title = inFlight ? "Already in progress — arrives Day " + inFlight.arrivesDay : "";
     const isScout = m.id === "scout";
     const days = isScout ? (state.rumor ? travelTimeFor(state.rumor) : 2) : m.timeCost;
@@ -1500,6 +1551,7 @@ function renderMethods() {
       ? (cost > 0 ? "from " + cost + " " + plural(cost, "coin") : "—")
       : (cost > 0 ? cost + " " + plural(cost, "coin") : "");
     btn.innerHTML = `
+      <span class="methodIcon">${m.icon || ""}</span>
       <span class="methodName">${m.name}</span>
       <span class="methodCost">${days > 0 ? days + " " + plural(days, "day") : "Instant"}${costLabel ? " · " + costLabel : ""}</span>
       <span class="methodDesc">${m.desc}</span>`;
@@ -1513,14 +1565,15 @@ function renderMethods() {
 function renderScene() {
   const scene = $("barScene");
   scene.classList.toggle("night", state.day % 2 === 0);
-  scene.classList.toggle("noSource", !state.rumor || !state.rumor.hasSource);
 }
 
 function renderPatrons() {
+  const hlPatrons = isTutorialHighlighted("patrons");
   document.querySelectorAll(".seat").forEach(seat => {
     const id = parseInt(seat.dataset.patron, 10);
     const p = state.patrons.find(x => x.id === id);
     seat.classList.toggle("absent", !p);
+    seat.classList.toggle("tutHighlight", hlPatrons);
     const status = seat.querySelector(".seatStatus");
     seat.classList.toggle("served", !!(p && p.served));
     seat.classList.toggle("gossiped", !!(p && p.gossiped));
@@ -1531,17 +1584,47 @@ function renderPatrons() {
   });
 }
 
-function renderIntel() {
-  const tray = $("intelTray");
-  tray.innerHTML = "";
-  state.pendingIntel.forEach(c => {
-    const rumor = state.rumors.find(r => r.claims.includes(c));
-    const chip = document.createElement("div");
-    chip.className = "intelChip";
-    chip.textContent = c.gap + " — " + c.value;
-    chip.title = c.text + "\n(" + c.source + ")" + (rumor ? "\nRumor: " + rumor.title : "");
-    chip.addEventListener("click", () => collectIntel(c.id));
-    tray.appendChild(chip);
+function pushScrap(text, rumorId) {
+  state.scraps.unshift({ id: uid("gs"), text, rumorId: rumorId || null, fading: false });
+  const active = state.scraps.filter(s => !s.fading);
+  if (active.length > MAX_GOSSIP_SCRAPS) {
+    const oldest = active[active.length - 1];
+    if (oldest) oldest.fading = true;
+    scheduleScrapPrune();
+  }
+  renderScraps();
+}
+
+function fadeScraps(predicate) {
+  let changed = false;
+  state.scraps.forEach(s => {
+    if (!s.fading && predicate(s)) { s.fading = true; changed = true; }
+  });
+  if (changed) {
+    scheduleScrapPrune();
+    renderScraps();
+  }
+}
+
+function scheduleScrapPrune() {
+  clearTimeout(scheduleScrapPrune._t);
+  scheduleScrapPrune._t = setTimeout(() => {
+    scheduleScrapPrune._t = null;
+    const before = state.scraps.length;
+    state.scraps = state.scraps.filter(s => !s.fading);
+    if (state.scraps.length !== before) renderScraps();
+  }, SCRAP_FADE_MS);
+}
+
+function renderScraps() {
+  const el = $("scraps");
+  el.innerHTML = "";
+  state.scraps.forEach(s => {
+    const div = document.createElement("div");
+    div.className = "scrap" + (s.fading ? " fading" : "");
+    div.dataset.id = s.id;
+    div.textContent = s.text;
+    el.appendChild(div);
   });
 }
 
@@ -1565,23 +1648,103 @@ function closeModal() {
   $("overlay").classList.add("hidden");
 }
 
-$("newRumorBtn").addEventListener("click", () => resetRumor());
+function currentTutorialStep() {
+  if (!state.tutorial) return null;
+  return TUTORIAL[state.tutorial.step] || null;
+}
+
+function tutorialAllowed(action) {
+  if (!state.tutorial) return true;
+  const step = currentTutorialStep();
+  return !!(step && step.allowed && step.allowed.includes(action));
+}
+
+function tutorialHighlights() {
+  if (!state.tutorial) return [];
+  const step = currentTutorialStep();
+  if (!step || !step.highlight) return [];
+  return Array.isArray(step.highlight) ? step.highlight : [step.highlight];
+}
+
+function isTutorialHighlighted(target) {
+  return tutorialHighlights().includes(target);
+}
+
+function enterTutorialStep(step) {
+  if (!step) return;
+  if (step.patrons) {
+    state.patrons = Array.from({ length: step.patrons }, (_, i) => ({ id: i, served: false, gossiped: false }));
+  }
+  if (step.onEnter) step.onEnter(state);
+}
+
+function startTutorial() {
+  if (!TUTORIAL || TUTORIAL.length === 0) return;
+  state.tutorial = { step: 0 };
+  enterTutorialStep(currentTutorialStep());
+  showTutorialStep();
+}
+
+function showTutorialStep() {
+  const step = currentTutorialStep();
+  if (!step) { endTutorial(); return; }
+  const hint = $("tutorialHint");
+  hint.textContent = step.hint || "";
+  hint.classList.toggle("show", !!step.hint);
+  renderAll();
+  if (step.noModal) return;
+  openModal(`
+    <h2>${step.title}</h2>
+    ${step.body}
+    <div class="modalBtns">
+      <button data-act="tutorialSkip">Skip Tutorial</button>
+      ${step.trigger
+        ? `<button class="primary" data-act="tutorialGotIt">Got It</button>`
+        : `<button class="primary" data-act="tutorialNext">Continue</button>`}
+    </div>
+  `);
+}
+
+function advanceTutorial(trigger) {
+  if (!state.tutorial) return;
+  const step = currentTutorialStep();
+  if (!step) { endTutorial(); return; }
+  if (trigger && step.trigger !== trigger) return;
+  if (step.complete && !step.complete(state)) return;
+  state.tutorial.step += 1;
+  enterTutorialStep(currentTutorialStep());
+  showTutorialStep();
+}
+
+function skipTutorial() {
+  endTutorial();
+}
+
+function endTutorial() {
+  state.tutorial = null;
+  $("tutorialHint").classList.remove("show");
+  renderAll();
+}
+
+$("newRumorBtn").addEventListener("click", () => { resetRumor(); startTutorial(); });
 $("rosterBtn").addEventListener("click", () => openRoster());
 $("endDayBtn").addEventListener("click", () => endDay());
 $("brewBtn").addEventListener("click", () => brewBeer());
 
+$("scraps").addEventListener("click", (e) => {
+  const el = e.target.closest(".scrap");
+  if (!el) return;
+  const s = state.scraps.find(x => x.id === el.dataset.id);
+  if (s && !s.fading) {
+    s.fading = true;
+    el.classList.add("fading");
+    scheduleScrapPrune();
+  }
+});
+
 document.querySelectorAll(".seat").forEach(seat => {
   seat.addEventListener("click", () => serveDrink(parseInt(seat.dataset.patron, 10)));
 });
-
-const sourcePatron = document.querySelector('[data-patron="source"]');
-if (sourcePatron) {
-  sourcePatron.addEventListener("click", () => {
-    if (state.gamePhase === "investigating" && state.rumor.hasSource) {
-      useInvestigation("question");
-    }
-  });
-}
 
 $("pendingOps").addEventListener("click", (e) => {
   const cancelEl = e.target.closest("[data-cancel-op]");
@@ -1611,6 +1774,7 @@ $("overlay").addEventListener("click", (e) => {
     return;
   } else if (act === "newRumor") {
     resetRumor();
+    startTutorial();
     return;
   } else if (act === "abandon") {
     abandonRumor();
@@ -1622,6 +1786,12 @@ $("overlay").addEventListener("click", (e) => {
     return;
   } else if (act === "continue") {
     continueGame();
+  } else if (act === "tutorialNext") {
+    advanceTutorial();
+  } else if (act === "tutorialGotIt") {
+    // stays on the step until the hooked action fires
+  } else if (act === "tutorialSkip") {
+    skipTutorial();
   }
   if (state.pendingResults.length === 0) showNextQueuedModal();
 });
@@ -1676,3 +1846,4 @@ $("overlay").addEventListener("click", (e) => {
 
 resetRumor();
 renderAll();
+startTutorial();

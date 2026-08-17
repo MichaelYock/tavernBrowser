@@ -42,6 +42,14 @@ window.DATA = {
       "deep woods cave": 3,
       "forgotten cellar under the crossroads": 1,
       "collapsed mine entrance": 3
+    },
+    "short": {
+      "burial mound by the road's bend": "the burial mound",
+      "old mill by the river": "the old mill",
+      "abandoned watchtower": "the watchtower",
+      "deep woods cave": "the deep cave",
+      "forgotten cellar under the crossroads": "the crossroads cellar",
+      "collapsed mine entrance": "the mine entrance"
     }
   },
 
@@ -109,6 +117,8 @@ window.DATA = {
     "rumorWindow": 6,
     "confidenceThreshold": 0.6,
     "gossipRumorChance": 0.10,
+    "gossipRumorChanceEmpty": 0.20,
+    "startingGold": 15,
     "startingDrinks": 25,
     "drinkBatch": 25,
     "brewCost": 10

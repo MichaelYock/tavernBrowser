@@ -17,11 +17,11 @@ window.DIALOG = {
   },
 
   "methods": {
-    "question": { "name": "Question Source", "desc": "Threat, location, numbers, or timing — 2 questions." },
-    "bestiary": { "name": "Bestiary", "desc": "Requires a locked-in threat. Reveals the weakness and the timing — once per rumor." },
-    "weathervane": { "name": "Weathervane", "desc": "Read the omens in the shifting wind. Location only." },
-    "scrying": { "name": "Scrying Dish", "desc": "Requires a locked-in location. Threat, numbers, or timing." },
-    "scout": { "name": "Send Scout", "desc": "Requires a locked-in location. Send a party to recon — costs a party's level in gold per day of travel." }
+    "question": { "icon": "💬", "name": "Question Source", "desc": "Threat, location, numbers, or timing — 2 questions." },
+    "bestiary": { "icon": "📖", "name": "Bestiary", "desc": "Requires a locked-in threat. Reveals the weakness and the timing — once per rumor." },
+    "weathervane": { "icon": "🧭", "name": "Weathervane", "desc": "Read the omens in the shifting wind. Location only." },
+    "scrying": { "icon": "🔮", "name": "Scrying Dish", "desc": "Requires a locked-in location. Threat, numbers, or timing." },
+    "scout": { "icon": "🏃", "name": "Send Scout", "desc": "Requires a locked-in location. Send a party to recon — costs a party's level in gold per day of travel." }
   },
 
   "methodUpgrades": {
@@ -49,6 +49,19 @@ window.DIALOG = {
 
   "gossipName": "Tavern Gossip",
 
+  "gossipLines": [
+    "… aye, <intel>, that's the word.",
+    "… <intel>. Mark me, innkeep.",
+    "… <intel>. Swear on me mum.",
+    "… <intel> — don't quote me.",
+    "… <intel>, plain as day.",
+    "… <intel>. Heard it twice now.",
+    "… <intel>. Take it or leave it.",
+    "… <intel>. That's the truth.",
+    "… <intel>. You didn't hear it from me.",
+    "… <intel>. I'd bet me life on it."
+  ],
+
   "sources": [
     { "name": "Halvar the Merchant", "intro": "A merchant stumbles in, clutching a bandaged arm. 'The North Road... attacked... three days ago. I barely escaped.' He collapses into a chair. You pour him a drink." },
     { "name": "Mara the Trapper", "intro": "Mara pushes through the door with mud to her knees, eyes wide. 'You'll not believe what I found out past the river.' She downs the tankard you slide over before she says another word." },
@@ -64,34 +77,69 @@ window.DIALOG = {
   ],
 
   "claimTemplates": {
-    "threat": {
-      "truth": ["Silent figures slipping through the dark — {v}, no doubt about it.", "Those wounds weren't made by any blade. {v}. Has to be."],
-      "distortion": ["I heard it was {v}. Definitely. My cousin saw them with swords.", "Everyone's whispering {v}. Must be true."]
+    "threat": ["…Aye, {v} is what I heard…", "…{v}… that's what's out there.", "…{v}, no doubt about it.", "…heard tell it's {v}…"],
+    "location": ["…{v}… that's where they're holed up.", "…{v}, so they say.", "…heard it's {v}…", "…{v}… plain as day."],
+    "numbers": ["…{v} of them, roughly.", "…{v}… from what I could count.", "…{v}, last I heard.", "…{v}… could be a few more."],
+    "timing": ["…{v}… so they say.", "…{v}, or so the watchmen claim.", "…heard it's {v}…", "…{v}… that's the word."],
+    "weakness": ["…{v} does the trick…", "…{v}… that's the counter.", "…heard {v} works…", "…{v}, can't hurt to try."]
+  },
+
+  "methodClaimTemplates": {
+    "question": {
+      "threat": ["The source swears they saw them — {v}, plain as the sun. They've no reason to lie.", "The source is certain of it: {v}. They've heard the name twice tonight."],
+      "location": ["They lean in and name the place: {v}. They've walked that ground themselves.", "The source points a grimy finger — {v}, they insist. They know the road."],
+      "numbers": ["The source reckons it in their head: {v}. They count well enough.", "After a pause, the source answers: {v}. It's the best they can swear to."],
+      "timing": ["Ask about the when, and they answer: {v}. They've watched the road long enough.", "The source has seen the pattern — {v}, they whisper. It holds true."]
     },
-    "location": {
-      "truth": ["They come from the {v}. I saw the tracks leading straight to it.", "The {v}, I'd put coins on it. Nothing goes near there now."],
-      "distortion": ["Someone told me the {v}. Could be.", "If I had to guess, the {v}."]
+    "bestiary": {
+      "weakness": ["The bestiary entry is exact — {v} is the sure counter. Bring it, and they fall.", "The bestiary names it plainly: {v}. Every account agrees."],
+      "timing": ["The bestiary lays out their habits: {v}. Strike at the right moment and they break.", "The bestiary records their movements: {v}. It is the surest guide."]
     },
-    "numbers": {
-      "truth": ["Counted them myself. {v}, no more no less.", "I'd say {v}. They don't stop coming."],
-      "distortion": ["They say {v}, but who can count in the dark?", "Around {v}, maybe more."]
+    "weathervane": {
+      "location": ["The weathervane swings and settles on {v}. The presence you seek lies there, a known road away."]
     },
-    "timing": {
-      "truth": ["{v}. Always {v}. They never break the pattern.", "It only ever happens {v}."],
-      "distortion": ["Might be {v}, that's what the hedge priest said.", "Marks on the coops say {v}, but he could be wrong."]
+    "scrying": {
+      "threat": ["The dish clouds, then clears on {v}. The scrying water does not lie.", "The vision sharpens to a terrible certainty: {v}. You have seen it now."],
+      "numbers": ["The vision shows them massed — {v} in all. The count holds.", "In the water you number them at {v}. The image stays steady."],
+      "timing": ["The scrying water marks the timing: {v}. Trust what it shows.", "The dish reveals the hour of it: {v}. Make your plans around it."]
     },
-    "weakness": {
-      "truth": ["{v} stops them cold. Without it they're unstoppable.", "The one thing they fear is {v}. I've seen the burns."],
-      "distortion": ["Old wives swear {v} does the job.", "Maybe {v}? Cheap enough to try."]
+    "scout": {
+      "threat": ["The scout returns with tracks and droppings — {v}, no doubt. They walked the whole site.", "The scout reports fresh sign of {v}. They'd stake their pay on it."],
+      "numbers": ["The scout tallied the camp: {v}, all told.", "The scout counted twice and swears it's {v}."],
+      "timing": ["The scout watched a full cycle and reports the timing: {v}.", "The scout stakes out their schedule — {v}. It's been steady."]
     }
   },
 
   "noiseLines": [
-    "You know what I think? Dragon. Has to be. When's the last time anyone saw a dragon?",
-    "I saw a goat that could talk once. This feels connected.",
-    "The moon's been wrong for weeks. It's the moon, mark me.",
-    "It lept at me in a dream and I woke up with a scratch. Coincidence?"
+    "...You know what I think? Dragon. Has to be. When's the last time anyone saw a dragon?...",
+    "...I saw a goat that could talk once. This feels connected...",
+    "...The moon's been wrong for weeks. It's the moon, mark me...",
+    "...It lept at me in a dream and I woke up with a scratch. Coincidence?..."
   ],
+
+  "methodNoiseLines": {
+    "question": [
+      "The source squints, then launches into a story about their prize sow that has nothing to do with anything.",
+      "You ask about the rumor; they tell you at length about the price of candles."
+    ],
+    "bestiary": [
+      "The page you flip to is blank but for a small doodle of a chicken.",
+      "The entry has been scratched out so thoroughly the ink has torn through the paper.",
+      "The bestiary is dog-eared here, and the passage turns out to be a recipe for fish stew."
+    ],
+    "weathervane": [
+      "The vane spins wildly, then settles — pointing at the tavern's own chimney.",
+      "The vane twitches all night and ends up stuck between directions."
+    ],
+    "scrying": [
+      "The water clouds over and shows only a blurred fish swimming past.",
+      "Your own tired face stares back at you from the dish."
+    ],
+    "scout": [
+      "The scout came back muddy and empty-handed, then spent an hour on the pie they ate.",
+      "The scout reports the place was dead quiet — and that the walk was lovely."
+    ]
+  },
 
   "rewards": {
     "perfect": {
