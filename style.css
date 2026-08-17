@@ -27,10 +27,10 @@ body {
 #app {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(33%, 40%, 50%);
-  grid-template-rows: minmax(0, 1fr) auto;
-  gap: 10px;
+  grid-template-rows: minmax(300px, 1fr) auto;
+  gap: clamp(6px, 0.93vmin, 10px);
   height: 100vh;
-  padding: 10px;
+  padding: clamp(6px, 0.93vmin, 10px);
 }
 
 #barScene {
@@ -63,7 +63,7 @@ body {
   position: absolute;
   left: 4%;
   bottom: 18%;
-  font-size: 44px;
+  font-size: clamp(28px, 4.1vmin, 44px);
   filter: drop-shadow(0 0 14px var(--ember));
   animation: flicker 0.9s infinite alternate;
   pointer-events: none;
@@ -77,16 +77,16 @@ body {
 
 .table {
   position: absolute;
-  width: 84px;
-  height: 54px;
-  border-radius: 8px;
+  width: clamp(54px, 7.8vmin, 84px);
+  height: clamp(34px, 5vmin, 54px);
+  border-radius: clamp(5px, 0.74vmin, 8px);
   background: linear-gradient(180deg, #5a4027, #3c2a18);
   border: 2px solid #2a1c10;
   box-shadow: 0 4px 0 rgba(0,0,0,0.5);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: clamp(2px, 0.37vmin, 4px);
   z-index: 2;
 }
 
@@ -96,7 +96,7 @@ body {
 #t5 { top: 44%; right: 18%; transform: rotate(1deg); }
 
 .patron {
-  font-size: 26px;
+  font-size: clamp(16px, 2.4vmin, 26px);
   display: inline-block;
   cursor: default;
   user-select: none;
@@ -139,7 +139,7 @@ body {
   position: absolute;
   top: -6px;
   right: -8px;
-  font-size: 13px;
+  font-size: clamp(10px, 1.2vmin, 13px);
   pointer-events: none;
   filter: drop-shadow(0 1px 1px rgba(0,0,0,0.5));
 }
@@ -149,9 +149,9 @@ body {
   left: 0;
   right: 0;
   bottom: 0;
-  height: 74px;
+  height: clamp(48px, 6.9vmin, 74px);
   background: linear-gradient(180deg, var(--counter), #4d2f1a);
-  border-top: 4px solid #2a1a0e;
+  border-top: clamp(3px, 0.37vmin, 4px) solid #2a1a0e;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -162,7 +162,7 @@ body {
   position: absolute;
   bottom: 6px;
   left: 8%;
-  font-size: 40px;
+  font-size: clamp(25px, 3.7vmin, 40px);
   filter: drop-shadow(0 3px 3px rgba(0,0,0,0.5));
 }
 
@@ -171,12 +171,12 @@ body {
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  max-width: 460px;
+  max-width: min(460px, 42vw);
   background: rgba(20,12,6,0.85);
   border: 1px solid var(--wood-light);
-  padding: 10px 14px;
-  border-radius: 10px;
-  font-size: 14px;
+  padding: clamp(8px, 0.93vmin, 10px) clamp(11px, 1.3vmin, 14px);
+  border-radius: clamp(7px, 0.93vmin, 10px);
+  font-size: clamp(11px, 1.3vmin, 14px);
   line-height: 1.4;
   z-index: 5;
   box-shadow: 0 4px 12px rgba(0,0,0,0.5);
@@ -189,7 +189,7 @@ body {
   position: absolute;
   bottom: 84px;
   right: 12px;
-  font-size: 12px;
+  font-size: clamp(10px, 1.1vmin, 12px);
   color: var(--parchment-dim);
   font-style: italic;
   z-index: 4;
@@ -204,9 +204,9 @@ body {
   max-width: 60%;
   background: var(--amber);
   color: #221408;
-  padding: 6px 14px;
+  padding: clamp(5px, 0.55vmin, 6px) clamp(11px, 1.3vmin, 14px);
   border-radius: 20px;
-  font-size: 14px;
+  font-size: clamp(11px, 1.3vmin, 14px);
   font-weight: bold;
   text-align: center;
   pointer-events: none;
@@ -223,7 +223,7 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: clamp(4px, 0.55vmin, 6px);
   z-index: 4;
   pointer-events: none;
 }
@@ -231,13 +231,13 @@ body {
 .scrap {
   pointer-events: auto;
   position: relative;
-  max-width: 340px;
+  max-width: min(340px, 30vw);
   background: #f3e6c4;
   color: #3a2a14;
-  font-size: 13px;
+  font-size: clamp(10px, 1.2vmin, 13px);
   font-style: italic;
   line-height: 1.35;
-  padding: 7px 14px;
+  padding: clamp(5px, 0.65vmin, 7px) clamp(10px, 1.3vmin, 14px);
   border-radius: 3px;
   box-shadow: 0 3px 8px rgba(0,0,0,0.45);
   cursor: pointer;
@@ -297,7 +297,7 @@ body {
   transform: translateX(-50%) translateY(20px);
   background: var(--amber);
   color: #221408;
-  padding: 6px 14px;
+  padding: clamp(5px, 0.55vmin, 6px) clamp(11px, 1.3vmin, 14px);
   border-radius: 20px;
   font-weight: bold;
   opacity: 0;
@@ -325,8 +325,8 @@ body {
   color: var(--parchment);
   border: 2px solid var(--amber);
   border-radius: 8px;
-  padding: 6px 12px;
-  font-size: 13px;
+  padding: clamp(5px, 0.55vmin, 6px) clamp(10px, 1.1vmin, 12px);
+  font-size: clamp(11px, 1.2vmin, 13px);
   font-weight: bold;
   letter-spacing: 1px;
   cursor: pointer;
@@ -348,8 +348,8 @@ body {
   color: var(--amber);
   border: 1px solid var(--wood-light);
   border-radius: 6px;
-  padding: 2px 6px;
-  font-size: 11px;
+  padding: clamp(2px, 0.19vmin, 2px) clamp(5px, 0.55vmin, 6px);
+  font-size: clamp(10px, 1vmin, 11px);
   font-weight: bold;
   letter-spacing: 0.5px;
   cursor: pointer;
@@ -365,17 +365,17 @@ body {
   background: var(--panel);
   border: 2px solid var(--wood-light);
   border-radius: 12px;
-  padding: 16px;
+  padding: clamp(10px, 1.48vmin, 16px);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: clamp(5px, 0.74vmin, 8px);
   overflow-y: auto;
 }
 
 #rumorCards {
   display: flex;
   flex: 1 1 auto;
-  gap: 10px;
+  gap: clamp(6px, 0.93vmin, 10px);
   align-items: stretch;
 }
 
@@ -385,7 +385,7 @@ body {
   align-items: center;
   justify-content: center;
   text-align: center;
-  font-size: 13px;
+  font-size: clamp(10px, 1.2vmin, 13px);
   font-style: italic;
   color: var(--parchment-dim);
   border: 1px dashed var(--wood-light);
@@ -398,11 +398,11 @@ body {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: clamp(4px, 0.55vmin, 6px);
   background: rgba(0,0,0,0.25);
   border: 2px solid var(--wood-light);
   border-radius: 10px;
-  padding: 10px;
+  padding: clamp(7px, 0.93vmin, 10px);
   cursor: pointer;
   transition: all 0.12s ease;
 }
@@ -424,8 +424,8 @@ body {
   background: rgba(0,0,0,0.3);
   border: 1px dashed var(--wood-light);
   border-radius: 8px;
-  padding: 8px;
-  font-size: 12px;
+  padding: clamp(5px, 0.74vmin, 8px);
+  font-size: clamp(10px, 1.1vmin, 12px);
   color: var(--parchment-dim);
   text-align: center;
 }
@@ -438,7 +438,7 @@ body {
 }
 
 .cardTitle {
-  font-size: 13px;
+  font-size: clamp(11px, 1.2vmin, 13px);
   letter-spacing: 0.5px;
   text-transform: uppercase;
   color: var(--amber);
@@ -447,23 +447,23 @@ body {
 
 .cardDays {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: clamp(10px, 1.1vmin, 12px);
   font-weight: bold;
   color: var(--parchment-dim);
   background: rgba(0,0,0,0.3);
   border-radius: 6px;
-  padding: 2px 7px;
+  padding: clamp(2px, 0.19vmin, 2px) clamp(5px, 0.65vmin, 7px);
 }
 
 .cardDays.urgent { color: var(--bad); }
 
-.cardSource { font-size: 12px; color: var(--parchment-dim); font-style: italic; }
+.cardSource { font-size: clamp(10px, 1.1vmin, 12px); color: var(--parchment-dim); font-style: italic; }
 
-.rumorCardEl .gapRow { padding: 6px; }
-.rumorCardEl .gapLabel { font-size: 13px; }
-.rumorCardEl .claimPill { font-size: 11px; padding: 2px 5px; }
-.rumorCardEl .lockChip { font-size: 11px; padding: 3px 7px; }
-.rumorCardEl .cardSection { margin-top: 0; font-size: 10px; }
+.rumorCardEl .gapRow { padding: clamp(4px, 0.55vmin, 6px); }
+.rumorCardEl .gapLabel { font-size: clamp(11px, 1.2vmin, 13px); }
+.rumorCardEl .claimPill { font-size: clamp(10px, 1vmin, 11px); padding: clamp(2px, 0.19vmin, 2px) clamp(4px, 0.46vmin, 5px); }
+.rumorCardEl .lockChip { font-size: clamp(10px, 1vmin, 11px); padding: clamp(2px, 0.28vmin, 3px) clamp(5px, 0.65vmin, 7px); }
+.rumorCardEl .cardSection { margin-top: 0; font-size: clamp(9px, 0.93vmin, 10px); }
 
 .gapListEl {
   display: flex;
@@ -474,8 +474,8 @@ body {
 
 .postBtnEl { margin-top: 8px; }
 
-.cardPostRow { display: flex; gap: 8px; margin-top: 8px; }
-.cardPostRow .postBtnEl { flex: 1 1 auto; margin-top: 0; padding: 10px; }
+.cardPostRow { display: flex; gap: clamp(5px, 0.74vmin, 8px); margin-top: clamp(5px, 0.74vmin, 8px); }
+.cardPostRow .postBtnEl { flex: 1 1 auto; margin-top: 0; padding: clamp(7px, 0.93vmin, 10px); }
 
 .abandonBtn {
   flex-shrink: 0;
@@ -483,8 +483,8 @@ body {
   color: var(--parchment-dim);
   border: 1px solid var(--wood-light);
   border-radius: 8px;
-  padding: 8px 12px;
-  font-size: 13px;
+  padding: clamp(6px, 0.74vmin, 8px) clamp(10px, 1.1vmin, 12px);
+  font-size: clamp(11px, 1.2vmin, 13px);
   font-weight: bold;
   letter-spacing: 1px;
   cursor: pointer;
@@ -498,8 +498,8 @@ body {
   border: 1px solid var(--bad);
   color: var(--bad);
   border-radius: 8px;
-  padding: 8px 10px;
-  font-size: 12px;
+  padding: clamp(5px, 0.74vmin, 8px) clamp(7px, 0.93vmin, 10px);
+  font-size: clamp(10px, 1.1vmin, 12px);
   line-height: 1.4;
   text-align: center;
 }
@@ -516,28 +516,28 @@ body {
 }
 
 #dayCounter {
-  font-size: 14px;
+  font-size: clamp(11px, 1.3vmin, 14px);
   background: rgba(0,0,0,0.3);
   border-radius: 6px;
-  padding: 6px 10px;
+  padding: clamp(4px, 0.55vmin, 6px) clamp(7px, 0.93vmin, 10px);
   text-align: center;
 }
 
 .cardSection {
-  font-size: 12px;
+  font-size: clamp(10px, 1.1vmin, 12px);
   letter-spacing: 2px;
   color: var(--parchment-dim);
-  margin-top: 8px;
+  margin-top: clamp(5px, 0.74vmin, 8px);
 }
 
 .gapRow {
   background: rgba(0,0,0,0.25);
   border: 1px solid var(--wood-light);
   border-radius: 8px;
-  padding: 8px;
+  padding: clamp(5px, 0.74vmin, 8px);
 }
 
-.gapLabel { font-size: 15px; font-weight: bold; }
+.gapLabel { font-size: clamp(12px, 1.39vmin, 15px); font-weight: bold; }
 
 .gapLabel.unknown { color: var(--parchment-dim); }
 .gapLabel.agree { color: var(--good); }
@@ -548,8 +548,8 @@ body {
 .claimList { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 
 .claimPill {
-  font-size: 12px;
-  padding: 3px 7px;
+  font-size: clamp(10px, 1.1vmin, 12px);
+  padding: clamp(2px, 0.28vmin, 3px) clamp(5px, 0.65vmin, 7px);
   border-radius: 10px;
   border: 1px solid transparent;
   background: rgba(255,255,255,0.06);
@@ -571,7 +571,7 @@ body {
 }
 
 .lockPrompt {
-  font-size: 12px;
+  font-size: clamp(10px, 1.1vmin, 12px);
   color: var(--amber);
   font-weight: bold;
   width: 100%;
@@ -582,8 +582,8 @@ body {
   border: 1px solid var(--wood-light);
   color: var(--parchment-dim);
   border-radius: 6px;
-  padding: 4px 9px;
-  font-size: 13px;
+  padding: clamp(3px, 0.37vmin, 4px) clamp(7px, 0.83vmin, 9px);
+  font-size: clamp(11px, 1.2vmin, 13px);
   cursor: pointer;
   font-family: inherit;
 }
@@ -611,8 +611,8 @@ body {
   background: rgba(0,0,0,0.4);
   border: 1px solid var(--wood-light);
   border-radius: 6px;
-  padding: 4px 9px;
-  font-size: 14px;
+  padding: clamp(3px, 0.37vmin, 4px) clamp(7px, 0.83vmin, 9px);
+  font-size: clamp(11px, 1.3vmin, 14px);
   font-weight: bold;
   color: var(--parchment);
   white-space: nowrap;
@@ -627,8 +627,8 @@ body {
   color: #241505;
   border: 2px solid #8a5a12;
   border-radius: 6px;
-  padding: 4px 12px;
-  font-size: 13px;
+  padding: clamp(3px, 0.37vmin, 4px) clamp(10px, 1.1vmin, 12px);
+  font-size: clamp(11px, 1.2vmin, 13px);
   font-weight: bold;
   letter-spacing: 0.5px;
   cursor: pointer;
@@ -644,8 +644,8 @@ body {
   color: #241505;
   border: 2px solid #8a5a12;
   border-radius: 8px;
-  padding: 12px;
-  font-size: 17px;
+  padding: clamp(9px, 1.11vmin, 12px);
+  font-size: clamp(13px, 1.57vmin, 17px);
   font-weight: bold;
   letter-spacing: 1px;
   cursor: pointer;
@@ -660,8 +660,8 @@ body {
   color: var(--parchment-dim);
   border: 1px solid var(--wood-light);
   border-radius: 8px;
-  padding: 9px;
-  font-size: 14px;
+  padding: clamp(6px, 0.83vmin, 9px);
+  font-size: clamp(11px, 1.3vmin, 14px);
   cursor: pointer;
   font-family: inherit;
 }
@@ -674,14 +674,14 @@ body {
   background: var(--panel);
   border: 2px solid var(--wood-light);
   border-radius: 12px;
-  padding: 10px 14px;
+  padding: clamp(7px, 0.93vmin, 10px) clamp(11px, 1.3vmin, 14px);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: clamp(5px, 0.74vmin, 8px);
 }
 
 .actionsHeader {
-  font-size: 12px;
+  font-size: clamp(10px, 1.1vmin, 12px);
   letter-spacing: 2px;
   color: var(--parchment-dim);
 }
@@ -698,8 +698,8 @@ body {
   color: #241505;
   border: 2px solid #8a5a12;
   border-radius: 8px;
-  padding: 8px 20px;
-  font-size: 14px;
+  padding: clamp(6px, 0.74vmin, 8px) clamp(14px, 1.85vmin, 20px);
+  font-size: clamp(11px, 1.3vmin, 14px);
   font-weight: bold;
   letter-spacing: 1px;
   cursor: pointer;
@@ -716,10 +716,10 @@ body {
 #pendingOps {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: clamp(4px, 0.55vmin, 6px);
   flex-wrap: wrap;
   min-height: 22px;
-  font-size: 12px;
+  font-size: clamp(10px, 1.1vmin, 12px);
 }
 
 .opsLabel {
@@ -733,12 +733,12 @@ body {
   border: 1px solid var(--wood-light);
   color: var(--parchment-dim);
   border-radius: 10px;
-  padding: 2px 9px;
+  padding: clamp(2px, 0.19vmin, 2px) clamp(7px, 0.83vmin, 9px);
   font-style: italic;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 260px;
+  max-width: min(260px, 24vw);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -775,7 +775,7 @@ body {
 #methodRow {
   display: flex;
   flex: 1 1 auto;
-  gap: 8px;
+  gap: clamp(6px, 0.74vmin, 8px);
 }
 
 .methodBtn {
@@ -784,12 +784,12 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
+  gap: clamp(2px, 0.37vmin, 4px);
   background: var(--wood);
   border: 2px solid var(--wood-light);
   border-radius: 10px;
   color: var(--parchment);
-  padding: 6px;
+  padding: clamp(4px, 0.55vmin, 6px);
   font-family: inherit;
   cursor: pointer;
   transition: all 0.12s ease;
@@ -806,10 +806,10 @@ body {
   cursor: not-allowed;
 }
 
-.methodName { font-size: 15px; font-weight: bold; }
-.methodCost { font-size: 12px; color: var(--parchment-dim); }
-.methodDesc { font-size: 11px; color: var(--parchment-dim); font-style: italic; }
-.methodIcon { font-size: 24px; line-height: 1; filter: drop-shadow(0 0 6px rgba(255,179,71,0.3)); }
+.methodName { font-size: clamp(12px, 1.4vmin, 15px); font-weight: bold; }
+.methodCost { font-size: clamp(10px, 1.1vmin, 12px); color: var(--parchment-dim); }
+.methodDesc { font-size: clamp(9px, 1vmin, 11px); color: var(--parchment-dim); font-style: italic; }
+.methodIcon { font-size: clamp(18px, 2.2vmin, 24px); line-height: 1; filter: drop-shadow(0 0 6px rgba(255,179,71,0.3)); }
 
 #overlay {
   position: fixed;
@@ -828,9 +828,9 @@ body {
   background: linear-gradient(180deg, #2e2115, #221810);
   border: 2px solid var(--wood-light);
   border-radius: 14px;
-  max-width: 560px;
+  max-width: min(560px, 70vw);
   width: 100%;
-  padding: 24px;
+  padding: clamp(16px, 2.22vmin, 24px);
   box-shadow: 0 20px 50px rgba(0,0,0,0.7);
   animation: fadeIn 0.25s ease-out;
   max-height: 90vh;
@@ -839,31 +839,31 @@ body {
 
 #modal h2 {
   color: var(--amber);
-  font-size: 22px;
-  margin-bottom: 12px;
+  font-size: clamp(16px, 2vmin, 22px);
+  margin-bottom: clamp(8px, 1.11vmin, 12px);
   text-transform: uppercase;
   letter-spacing: 1px;
 }
 
-#modal p { line-height: 1.55; margin-bottom: 12px; color: var(--parchment); }
-#modal .muted { color: var(--parchment-dim); font-style: italic; font-size: 14px; }
+#modal p { line-height: 1.55; margin-bottom: clamp(8px, 1.11vmin, 12px); color: var(--parchment); }
+#modal .muted { color: var(--parchment-dim); font-style: italic; font-size: clamp(11px, 1.3vmin, 14px); }
 #modal .good { color: var(--good); }
 #modal .bad { color: var(--bad); }
 
 .modalBtns {
   display: flex;
   gap: 10px;
-  margin-top: 16px;
+  margin-top: clamp(11px, 1.48vmin, 16px);
   justify-content: flex-end;
 }
 
 .modalBtns button {
-  padding: 10px 18px;
+  padding: clamp(7px, 0.93vmin, 10px) clamp(13px, 1.67vmin, 18px);
   border-radius: 8px;
   border: 2px solid var(--wood-light);
   background: var(--wood);
   color: var(--parchment);
-  font-size: 15px;
+  font-size: clamp(12px, 1.39vmin, 15px);
   font-weight: bold;
   cursor: pointer;
   font-family: inherit;
@@ -886,8 +886,8 @@ body {
   background: rgba(0,0,0,0.3);
   border: 2px solid var(--wood-light);
   border-radius: 10px;
-  padding: 12px 14px;
-  margin-bottom: 8px;
+  padding: clamp(9px, 1.11vmin, 12px) clamp(11px, 1.3vmin, 14px);
+  margin-bottom: clamp(5px, 0.74vmin, 8px);
   cursor: pointer;
   display: flex;
   justify-content: space-between;
@@ -901,10 +901,10 @@ body {
 
 .partyFit.away { color: var(--parchment-dim); border-color: var(--parchment-dim); font-style: italic; }
 
-.partyName { font-weight: bold; font-size: 17px; }
-.partyMeta { font-size: 13px; color: var(--parchment-dim); }
+.partyName { font-weight: bold; font-size: clamp(13px, 1.57vmin, 17px); }
+.partyMeta { font-size: clamp(11px, 1.2vmin, 13px); color: var(--parchment-dim); }
 .partyRight { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
-.partyLevel { color: var(--amber); font-weight: bold; font-size: 16px; }
+.partyLevel { color: var(--amber); font-weight: bold; font-size: clamp(12px, 1.48vmin, 16px); }
 
 .partyFit {
   font-size: 12px;
@@ -924,21 +924,21 @@ body {
   background: rgba(0,0,0,0.35);
   border: 1px solid var(--wood-light);
   border-radius: 8px;
-  padding: 8px 12px;
+  padding: clamp(5px, 0.74vmin, 8px) clamp(9px, 1.11vmin, 12px);
   margin-bottom: 4px;
-  font-size: 14px;
+  font-size: clamp(11px, 1.3vmin, 14px);
   font-weight: bold;
 }
-.diffVal { color: var(--amber); font-size: 18px; }
+.diffVal { color: var(--amber); font-size: clamp(14px, 1.67vmin, 18px); }
 .diffVal.unknown { color: var(--parchment-dim); font-style: italic; }
 .diffDetail {
-  font-size: 12px;
+  font-size: clamp(10px, 1.1vmin, 12px);
   color: var(--parchment-dim);
   font-style: italic;
   margin: 0 0 10px 2px;
 }
 
-.resultLine { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed rgba(240,224,190,0.15); font-size: 14px; }
+.resultLine { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px dashed rgba(240,224,190,0.15); font-size: clamp(11px, 1.3vmin, 14px); }
 .resultLine .tag { font-weight: bold; }
 .resultLine.correct .tag { color: var(--good); }
 .resultLine.wrong .tag { color: var(--bad); }

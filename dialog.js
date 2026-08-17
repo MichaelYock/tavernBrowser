@@ -104,9 +104,9 @@ window.DIALOG = {
       "timing": ["The scrying water marks the timing: {v}. Trust what it shows.", "The dish reveals the hour of it: {v}. Make your plans around it."]
     },
     "scout": {
-      "threat": ["The scout returns with tracks and droppings — {v}, no doubt. They walked the whole site.", "The scout reports fresh sign of {v}. They'd stake their pay on it."],
-      "numbers": ["The scout tallied the camp: {v}, all told.", "The scout counted twice and swears it's {v}."],
-      "timing": ["The scout watched a full cycle and reports the timing: {v}.", "The scout stakes out their schedule — {v}. It's been steady."]
+      "threat": ["Scout Report: We found tracks and droppings — {v}, no doubt. We walked the whole site.", "Scout Report: We saw fresh sign of {v}. I'd stake my pay on it."],
+      "numbers": ["Scout Report: We tallied the camp at {v}, all told.", "Scout Report: We counted twice, and it's {v}."],
+      "timing": ["Scout Report: We watched a full cycle and the timing is {v}.", "Scout Report: We staked out their schedule — {v}. It's been steady."]
     }
   },
 
@@ -136,8 +136,8 @@ window.DIALOG = {
       "Your own tired face stares back at you from the dish."
     ],
     "scout": [
-      "The scout came back muddy and empty-handed, then spent an hour on the pie they ate.",
-      "The scout reports the place was dead quiet — and that the walk was lovely."
+      "Scout Report: We came back muddy and empty-handed. Thanks for the easy gig.",
+      "Scout Report: The place was dead quiet — the walk was lovely."
     ]
   },
 

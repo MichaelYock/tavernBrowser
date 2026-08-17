@@ -1413,7 +1413,7 @@ function buildRumorCardEl(r) {
       lockBox.appendChild(prompt);
       s.distinct.forEach(v => {
         const chip = document.createElement("button");
-        chip.className = "lockChip" + (v === s.locked ? " locked" : "");
+        chip.className = "lockChip" + (v === s.locked ? " locked" : "") + (isTutorialLockHighlighted(g, v) ? " tutHighlight" : "");
         chip.textContent = v + (v === s.locked ? " 🔒" : "");
         chip.title = v === s.locked ? "Click to unlock" : "Lock this as the answer";
         chip.addEventListener("click", (e) => {
@@ -1668,6 +1668,12 @@ function tutorialHighlights() {
 
 function isTutorialHighlighted(target) {
   return tutorialHighlights().includes(target);
+}
+
+function isTutorialLockHighlighted(g, v) {
+  if (!state.tutorial) return false;
+  const step = currentTutorialStep();
+  return !!(step && step.highlightLock && step.highlightLock.gap === g && step.highlightLock.value === v);
 }
 
 function enterTutorialStep(step) {

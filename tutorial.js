@@ -104,6 +104,7 @@ window.TUTORIAL = [
     "trigger": "lock",
     "allowed": [],
     "highlight": "rumorCard",
+    "highlightLock": { "gap": "threat", "value": "Goblins" },
     "complete": (s) => s.rumor && s.rumor.locks.threat === "Goblins"
   },
   {
