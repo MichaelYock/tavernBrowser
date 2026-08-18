@@ -73,6 +73,7 @@ window.TUTORIAL = [
           id: "c" + r.claims.length + "_" + Math.random().toString(36).slice(2, 8),
           gap: gap,
           value: value,
+          keyword: value,
           text: claimText("question", gap, value, isTruth ? "truth" : "distortion"),
           source: findMethod("question").name,
           reliability: isTruth ? 0.85 : 0.5,
@@ -82,7 +83,7 @@ window.TUTORIAL = [
           collected: true
         };
         r.claims.push(claim);
-        pushScrap(claim.text, r.id);
+        pushScrap(claim.text, r.id, claim.keyword, claim.acc);
       });
       state.rumor.uses.question = (state.rumor.uses.question || 0) + 2;
     }
@@ -123,6 +124,7 @@ window.TUTORIAL = [
           id: "c" + r.claims.length + "_" + Math.random().toString(36).slice(2, 8),
           gap: gap,
           value: value,
+          keyword: value,
           text: claimText("bestiary", gap, value, "truth"),
           source: findMethod("bestiary").name,
           reliability: 0.85,
@@ -132,7 +134,7 @@ window.TUTORIAL = [
           collected: true
         };
         r.claims.push(claim);
-        pushScrap(claim.text, r.id);
+        pushScrap(claim.text, r.id, claim.keyword, claim.acc);
       });
       state.rumor.uses.bestiary = 1;
     }

@@ -262,6 +262,11 @@ body {
 
 .scrap:hover { filter: brightness(1.04); }
 
+.scrapKeyword { font-weight: bold; border-radius: 3px; padding: 0 2px; }
+.scrapKeyword.good { color: #1f5c1f; background: rgba(121,201,119,0.45); }
+.scrapKeyword.warn { color: #7a4a12; background: rgba(255,179,71,0.45); }
+.scrapKeyword.bad  { color: #8c2f24; background: rgba(224,108,94,0.4); }
+
 .scrap.fading {
   animation: scrapFade 300ms ease forwards;
   pointer-events: none;

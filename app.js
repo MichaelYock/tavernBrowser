@@ -254,10 +254,14 @@ function generateClaim(method, rumor, gapOverride, weights) {
   } else {
     value = pickDistortion(gap, rumor);
   }
+  const kw = kind === "noise"
+    ? null
+    : (method.id === "gossip" && gap === "location" ? (LOCATION_SHORT[value] || value) : value);
   const claim = {
     id: "c" + rumor.claims.length + "_" + Math.random().toString(36).slice(2, 8),
     gap: gap,
     value: value,
+    keyword: kw,
     text: method.id === "gossip" ? gossipText(gap, value, kind) : claimText(method.id, gap, value, kind),
     source: method.name,
     reliability: kind === "truth" ? 0.85 : kind === "distortion" ? 0.5 : 0.15,
@@ -267,7 +271,7 @@ function generateClaim(method, rumor, gapOverride, weights) {
     collected: true
   };
   rumor.claims.push(claim);
-  pushScrap(claim.text, rumor.id);
+  pushScrap(claim.text, rumor.id, claim.keyword, claim.acc);
   return claim;
 }
 
@@ -1584,8 +1588,8 @@ function renderPatrons() {
   });
 }
 
-function pushScrap(text, rumorId) {
-  state.scraps.unshift({ id: uid("gs"), text, rumorId: rumorId || null, fading: false });
+function pushScrap(text, rumorId, keyword, acc) {
+  state.scraps.unshift({ id: uid("gs"), text, rumorId: rumorId || null, keyword: keyword || null, acc: acc || 0, fading: false });
   const active = state.scraps.filter(s => !s.fading);
   if (active.length > MAX_GOSSIP_SCRAPS) {
     const oldest = active[active.length - 1];
@@ -1616,6 +1620,17 @@ function scheduleScrapPrune() {
   }, SCRAP_FADE_MS);
 }
 
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function scrapHtml(text, keyword, cls) {
+  if (!keyword) return esc(text);
+  return text.split(keyword)
+    .map((p, i) => (i > 0 ? `<span class="scrapKeyword ${cls}">${esc(keyword)}</span>` : "") + esc(p))
+    .join("");
+}
+
 function renderScraps() {
   const el = $("scraps");
   el.innerHTML = "";
@@ -1623,7 +1638,7 @@ function renderScraps() {
     const div = document.createElement("div");
     div.className = "scrap" + (s.fading ? " fading" : "");
     div.dataset.id = s.id;
-    div.textContent = s.text;
+    div.innerHTML = scrapHtml(s.text, s.keyword, s.keyword ? accClass(s.acc) : "");
     el.appendChild(div);
   });
 }
