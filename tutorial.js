@@ -80,13 +80,22 @@ window.TUTORIAL = [
           acc: 0.5,
           isTruth: isTruth,
           noise: false,
-          collected: true
+          collected: false
         };
         r.claims.push(claim);
-        pushScrap(claim.text, r.id, claim.keyword, claim.acc);
+        pushScrap(claim.text, r.id, claim.keyword, claim.acc, claim.id);
       });
       state.rumor.uses.question = (state.rumor.uses.question || 0) + 2;
     }
+  },
+  {
+    "id": "collect",
+    "title": "Scraps of Word",
+    "body": "<p>The source's words settle onto scraps of paper drifting near the bar. Click a scrap to add its intel to the rumor card.</p>",
+    "hint": "Click a scrap to add its intel to the card.",
+    "trigger": "intel",
+    "allowed": [],
+    "highlight": "scraps"
   },
   {
     "id": "weathervane",
@@ -131,10 +140,10 @@ window.TUTORIAL = [
           acc: 0.7,
           isTruth: true,
           noise: false,
-          collected: true
+          collected: false
         };
         r.claims.push(claim);
-        pushScrap(claim.text, r.id, claim.keyword, claim.acc);
+        pushScrap(claim.text, r.id, claim.keyword, claim.acc, claim.id);
       });
       state.rumor.uses.bestiary = 1;
     }
@@ -152,7 +161,7 @@ window.TUTORIAL = [
     "id": "morning",
     "title": "The Morning After",
     "body": "<p>In the morning you check the enchanted weathervane. It's pointing toward the crossroads, a day down the road. Now that you know the location, you can send a party to scout it — or consult your scrying dish.</p>",
-    "hint": "The weathervane reading lands on the card — lock in the location.",
+    "hint": "Click the weathervane scrap to add the location to the card, then lock it in.",
     "trigger": "lock",
     "allowed": [],
     "highlight": "location",

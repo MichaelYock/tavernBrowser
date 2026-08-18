@@ -48,6 +48,7 @@ const GOSSIP_LINES = DIALOG.gossipLines;
 const LOCATION_SHORT = DATA.locations.short;
 const MAX_GOSSIP_SCRAPS = 5;
 const SCRAP_FADE_MS = 300;
+const ZIP_MS = 280;
 const findMethod = byId(() => METHODS);
 const findParty = byId(() => PARTIES);
 
@@ -268,10 +269,10 @@ function generateClaim(method, rumor, gapOverride, weights) {
     acc: method.weights.truth,
     isTruth: kind === "truth",
     noise: kind === "noise",
-    collected: true
+    collected: false
   };
   rumor.claims.push(claim);
-  pushScrap(claim.text, rumor.id, claim.keyword, claim.acc);
+  pushScrap(claim.text, rumor.id, claim.keyword, claim.acc, claim.id);
   return claim;
 }
 
@@ -335,7 +336,7 @@ function useInvestigation(methodId) {
 function endDay() {
   if (state.gamePhase !== "investigating") return;
   if (state.tutorial && !tutorialAllowed("endday")) return;
-  fadeScraps(() => true);
+  fadeScraps(() => true, true);
   state.day += 1;
   checkExpiry();
   state.pendingOps = state.pendingOps.filter(keepLiveOp);
@@ -1588,23 +1589,63 @@ function renderPatrons() {
   });
 }
 
-function pushScrap(text, rumorId, keyword, acc) {
-  state.scraps.unshift({ id: uid("gs"), text, rumorId: rumorId || null, keyword: keyword || null, acc: acc || 0, fading: false });
+function collectScrapClaims(scraps) {
+  scraps.forEach(s => {
+    if (!s || !s.claimId) return;
+    state.rumors.forEach(r => {
+      const c = r.claims.find(x => x.id === s.claimId);
+      if (c && !c.collected) c.collected = true;
+    });
+  });
+}
+
+function pushScrap(text, rumorId, keyword, acc, claimId) {
+  state.scraps.unshift({ id: uid("gs"), text, rumorId: rumorId || null, keyword: keyword || null, acc: acc || 0, claimId: claimId || null, fading: false, zipping: false, zipX: null, zipY: null });
   const active = state.scraps.filter(s => !s.fading);
   if (active.length > MAX_GOSSIP_SCRAPS) {
     const oldest = active[active.length - 1];
-    if (oldest) oldest.fading = true;
-    scheduleScrapPrune();
+    if (oldest) {
+      collectScrapClaims([oldest]);
+      zipAway(oldest, null);
+    }
   }
   renderScraps();
 }
 
-function fadeScraps(predicate) {
-  let changed = false;
-  state.scraps.forEach(s => {
-    if (!s.fading && predicate(s)) { s.fading = true; changed = true; }
-  });
-  if (changed) {
+function zipAway(s, done) {
+  s.fading = true;
+  s.zipping = true;
+  const card = $("rumorCard");
+  const cr = card && card.getBoundingClientRect ? card.getBoundingClientRect() : null;
+  const el = document.querySelector('#scraps .scrap[data-id="' + s.id + '"]');
+  const sr = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+  if (cr && sr) {
+    s.zipX = ((cr.left + cr.width * 0.5) - (sr.left + sr.width / 2)) + "px";
+    s.zipY = ((cr.top + cr.height * 0.35) - (sr.top + sr.height / 2)) + "px";
+  }
+  if (el) {
+    if (el.style.setProperty) {
+      el.style.setProperty("--zip-x", s.zipX || "45vw");
+      el.style.setProperty("--zip-y", s.zipY || "-4vh");
+    }
+    el.classList.add("zipping");
+  }
+  setTimeout(() => {
+    s.zipping = false;
+    state.scraps = state.scraps.filter(x => x.id !== s.id);
+    if (done) done();
+    renderScraps();
+  }, ZIP_MS + 20);
+}
+
+function fadeScraps(predicate, collect) {
+  const matches = state.scraps.filter(s => !s.fading && predicate(s));
+  if (matches.length === 0) return;
+  if (collect) {
+    collectScrapClaims(matches);
+    matches.forEach(s => zipAway(s, null));
+  } else {
+    matches.forEach(s => { s.fading = true; });
     scheduleScrapPrune();
     renderScraps();
   }
@@ -1615,7 +1656,7 @@ function scheduleScrapPrune() {
   scheduleScrapPrune._t = setTimeout(() => {
     scheduleScrapPrune._t = null;
     const before = state.scraps.length;
-    state.scraps = state.scraps.filter(s => !s.fading);
+    state.scraps = state.scraps.filter(s => !(s.fading && !s.zipping));
     if (state.scraps.length !== before) renderScraps();
   }, SCRAP_FADE_MS);
 }
@@ -1634,10 +1675,15 @@ function scrapHtml(text, keyword, cls) {
 function renderScraps() {
   const el = $("scraps");
   el.innerHTML = "";
+  el.classList.toggle("tutHighlight", isTutorialHighlighted("scraps"));
   state.scraps.forEach(s => {
     const div = document.createElement("div");
-    div.className = "scrap" + (s.fading ? " fading" : "");
+    div.className = "scrap" + (s.zipping ? " zipping" : s.fading ? " fading" : "");
     div.dataset.id = s.id;
+    if (s.zipping && div.style.setProperty) {
+      div.style.setProperty("--zip-x", s.zipX || "45vw");
+      div.style.setProperty("--zip-y", s.zipY || "-4vh");
+    }
     div.innerHTML = scrapHtml(s.text, s.keyword, s.keyword ? accClass(s.acc) : "");
     el.appendChild(div);
   });
@@ -1757,9 +1803,13 @@ $("scraps").addEventListener("click", (e) => {
   if (!el) return;
   const s = state.scraps.find(x => x.id === el.dataset.id);
   if (s && !s.fading) {
-    s.fading = true;
-    el.classList.add("fading");
-    scheduleScrapPrune();
+    collectScrapClaims([s]);
+    renderRumorCard();
+    zipAway(s, () => {
+      scheduleScrapPrune();
+      advanceTutorial("intel");
+      renderAll();
+    });
   }
 });
 
